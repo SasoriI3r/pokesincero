@@ -4,12 +4,11 @@
    - posição: onde a Força está entre o Mín e o Máx da versão, de 0 a 1. "Banguela" (pouca Força) quase não tem comprador:
      com o mesmo conjunto, quem está perto do Máx pede umas 2,6 vezes mais do que quem está perto do Mín.
    - level: nivel × (level ÷ 1000)³. O preço do level acompanha a XP total do jogo, que também cresce ao cubo.
-     No Normal ele vale muito menos (nivelNormal): serve para caçar, e há Nv 1.000 a partir de 60 mi de coins.
    fator: quanto da parte da força se paga de verdade. 7 em cada 10 vendas fecharam acima do primeiro número e metade acima do segundo.
-   piso: shiny e quem tem nota 3,5 para o sacrifício não vendem por menos que isso (27/12/2026; o do sacrifício são uns 25 mi de coins).
+   piso: o shiny mais barato que sempre acha comprador (27/12/2026).
    queda: quanto o preço cai por dia. */
-globalThis.PS_MERCADO={ate:'27/12/2026',n:12636,a:-21.104,poder:4.386,shiny:1.144,pos:2.40,posShiny:-0.47,nivel:63,nivelNormal:10,valeNormal:8,
-fator:{N:[0.32,0.51],P5:[0.32,0.51],S:[0.48,0.64],SP5:[0.48,0.64]},piso:{shiny:400,sacrificio:3},queda:{S:0.028,P5:0.015},faixa:[0.66,1.61],formas:{"Ancient Dragonite":0.98,
+globalThis.PS_MERCADO={ate:'27/12/2026',n:12636,a:-21.104,poder:4.386,shiny:1.144,pos:2.40,posShiny:-0.47,nivel:63,nivelNormal:15,levelShiny:50,
+fator:{P5:[0.32,0.51],S:[0.48,0.64],SP5:[0.48,0.64]},piso:{shiny:400},queda:{S:0.028,P5:0.015,N:0},faixa:[0.66,1.61],formas:{"Ancient Dragonite":0.98,
 "Annihilape":1.04,
 "Arcanine":1.34,
 "Bastiodon":1.16,
@@ -101,10 +100,15 @@ fator:{N:[0.32,0.51],P5:[0.32,0.51],S:[0.48,0.64],SP5:[0.48,0.64]},piso:{shiny:4
 "Volcarona":0.92,
 "Whiscash":1.0,
 "Yanmega":0.97}};
+/* Vendas reais de Normal e P5: 157.851 vendas publicadas pelo pokeidleguide.io, de 27/11 a 27/12/2026; o ajuste usa os últimos 15 dias.
+   Preços absurdos, baratos ou caros, ficam de fora: em cada faixa de força e level, sai quem está a mais de 3 desvios da mediana.
+   preço = piso + fator × força^expo + level × (level ÷ 1000)³, com [piso, fator, expo, level]. compra: 7 em cada 10 fecharam acima; venda: metade.
+   Acima do joelho há poucas vendas, e o preço cresce mais devagar (expoente "depois"). cambio: milhões de coins por gema nas vendas. */
+globalThis.PS_MERCADO.vendas={"N":{"compra":[3.952,2.394e-07,3.575,6.265],"venda":[4.37,5.848e-08,4.048,10.42],"joelho":200,"depois":1,"cambio":6.6},"P5":{"compra":[8.134,0.02349,1.418,20.38],"venda":[8.871,0.04838,1.379,26.88],"joelho":2000,"depois":0.5,"cambio":4.2}};
 /* Itens do build, em gemas, prontos: 10 fragmentos cada um. "frag" é o código do fragmento no Mercado do jogo.
    level: gemas pagas para chegar ao Nv 1.000; os outros seguem a XP do jogo (Nv 2.000 custa 8 vezes mais).
    Preços iniciais do pokeidle.blog.br (menor preço em 04/12/2026). O PokeGarimpo calcula a média das últimas 48 h, e o site aceita colar. */
-globalThis.PS_ITENS={ate:'04/12/2026',fonte:'referência',coinsPorGema:8e6,level:50,itens:{
+globalThis.PS_ITENS={ate:'04/12/2026',fonte:'referência',coinsPorGema:8e6,level:25,itens:{
 aoe:{nome:'TM AoE',frag:40530,preco:5740},
 zm:{nome:'Z-Move',frag:59194,preco:330},
 shinyStone:{nome:'Shiny Stone',frag:70012,preco:840},

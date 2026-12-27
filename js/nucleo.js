@@ -200,15 +200,18 @@
     if (f.alvo && !especies.get(f.alvo).mega && opcoes(f.alvo)[0] !== f.alvo) f = { ...f, alvo: melhorAlvo({ ...f, sp: f.alvo }) };
     const M = MERCADO, nome = f.alvo || f.sp, cat = categoria(f), fama = M.formas[nome], cubo = (Math.max(1, f.lv) / 1000) ** 3, x = conf?.ajuste || {}, fator = M.fator[cat];
     const forca = Math.exp(M.a + M.poder * Math.log(poder100(f)) + (f.sh ? M.shiny : 0) + (M.pos + (f.sh ? M.posShiny : 0)) * posicaoForca(f)) * (fama || 1);
-    const level = cat === 'N' ? M.valeNormal * cubo : precoLevel(Math.max(1, f.lv), conf), pede = forca + (cat === 'N' ? M.nivelNormal : M.nivel) * cubo, p = pisoDe(f, x.piso);
-    return { compra: Math.max(p * 0.75, forca * fator[0] * (x.compra || 1) + level), venda: Math.max(p, forca * fator[1] * (x.venda || 1) + level), level, forca, pede: Math.max(pede, p), de: Math.max(p, pede * M.faixa[0]), ate: Math.max(p * 1.3, pede * M.faixa[1]), piso: p,
-      banguela: banguela(f), conhecida: Boolean(fama) && Boolean(f.sh) !== (f.p === 5) };
+    const lv25 = (conf?.level ?? ITENS.level) / ITENS.level * cubo, sai = o => ({ ...o, forca, banguela: banguela(f) });
+    if (!f.sh) { // Normal e P5: direto das vendas reais
+      const V = M.vendas[cat], g = ex => (forca <= V.joelho ? forca ** ex : V.joelho ** ex * (forca / V.joelho) ** V.depois), conta = ([a, b, ex, l]) => a + b * g(ex) + l * lv25;
+      const compra = conta(V.compra), venda = conta(V.venda), pede = Math.max(venda * 1.15, forca + (cat === 'N' ? M.nivelNormal : M.nivel) * cubo);
+      return sai({ compra, venda, pede, level: V.venda[3] * lv25, de: pede * M.faixa[0], ate: pede * M.faixa[1], piso: V.venda[0], conhecida: true });
+    }
+    const level = M.levelShiny * lv25, p = x.piso || M.piso.shiny, pede = Math.max(p, forca + M.nivel * cubo);
+    return sai({ compra: Math.max(p * 0.75, forca * fator[0] * (x.compra || 1) + level), venda: Math.max(p, forca * fator[1] * (x.venda || 1) + level), pede, level, de: Math.max(p, pede * M.faixa[0]), ate: Math.max(p * 1.3, pede * M.faixa[1]), piso: p, conhecida: Boolean(fama) && f.p < 5 });
   }
   /* posição da Força entre o Mín e o Máx da versão, de 0 a 1. O Normal é medido na régua do P5: quem procura Força compara com ele, e o investimento é o mesmo */
   const posicaoForca = f => { const [a, b] = faixaForca(f.alvo || f.sp, f.sh ? categoria(f) : 'P5'); return limitar((forca100(f) - a) / (b - a), 0, 1); };
   const banguela = f => posicaoForca(f) < 0.3; // Força cinza, vermelha ou laranja
-  /* menor preço que sempre acha comprador: shiny, e nota 3,5 para o sacrifício */
-  const pisoDe = (f, shiny) => (f.sh ? shiny || MERCADO.piso.shiny : notaJogo(f.sp, statsBase(f.sp, f)) >= 3.5 ? MERCADO.piso.sacrificio : 0);
   /* comissão do jogo na venda de Pokémon em gemas, por faixas */
   const liquido = v => v - Math.ceil(Math.min(v, 500) * 0.13 + Math.min(Math.max(v - 500, 0), 4500) * 0.1 + Math.max(v - 5000, 0) * 0.075);
   const NIVEIS = ['Sem base', 'Caro', 'Justo', '', 'Vale conferir', 'Compre', 'Imperdível'];
@@ -303,6 +306,6 @@
   }
 
   globalThis.PS = { STATS, LEVEL_TOPO, Q_MIN, Q_MAX, IV_MAX, LEVEL_MAX, REFINO_MAX, REFERENCIAS, especies, acharEspecie, norm, limitar, num,
-    ITENS, itensDoBuild, custoBuild, emGemas, precoItem, precoLevel, precoJusto, posicaoForca, banguela, pisoDe, julgarPreco, liquido, NIVEIS, forca100, faixaForca, corForca, luta, CATEGORIAS, categoria, notaCategoria, regua, topo, card, levelPvp, poderDeLuta, classe, MERCADO, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, destinos, melhorAlvo, sanear, paraLink, deLink,
+    ITENS, itensDoBuild, custoBuild, emGemas, precoItem, precoLevel, precoJusto, posicaoForca, banguela, julgarPreco, liquido, NIVEIS, forca100, faixaForca, corForca, luta, CATEGORIAS, categoria, notaCategoria, regua, topo, card, levelPvp, poderDeLuta, classe, MERCADO, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, destinos, melhorAlvo, sanear, paraLink, deLink,
     lerTexto, melhorias, evolucoes };
 })();
