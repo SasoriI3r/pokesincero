@@ -25,6 +25,6 @@ Site estático, sem etapa de build. Basta abrir o `index.html`.
 | `css/estilo.css` | Visual |
 | `tests/` | Testes das fórmulas: `node --test` |
 
-Os preços iniciais dos itens, do level e a cotação das coins ficam em `PS_ITENS`, em `js/mercado.js`. No site, dá para editar ou colar a média de 48 h copiada do PokeGarimpo. Quando o jogo mudar um stat base ou uma evolução, edite a linha da espécie em `js/dados.js`.
+Os preços iniciais dos itens, do level e a cotação das coins ficam em `PS_ITENS`, em `js/mercado.js`. No site, dá para editar. Quando o jogo mudar um stat base ou uma evolução, edite a linha da espécie em `js/dados.js`.
 
 Artes e tipos: [PokeAPI](https://pokeapi.co). Ícones dos itens: carregados do [pokeidle.io](https://pokeidle.io), sem cópia aqui. Vendas reais de Normal e P5: [pokeidleguide.io](https://pokeidleguide.io). Fonte: Barlow (SIL OFL, em `fonts/OFL.txt`). Projeto sem vínculo com o pokeidle.io, a Nintendo ou a The Pokémon Company.

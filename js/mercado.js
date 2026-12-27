@@ -107,7 +107,7 @@ fator:{P5:[0.32,0.51],S:[0.48,0.64],SP5:[0.48,0.64]},piso:{shiny:400},queda:{S:0
 globalThis.PS_MERCADO.vendas={"N":{"compra":[3.952,2.394e-07,3.575,6.265],"venda":[4.37,5.848e-08,4.048,10.42],"joelho":200,"depois":1,"cambio":6.6},"P5":{"compra":[8.134,0.02349,1.418,20.38],"venda":[8.871,0.04838,1.379,26.88],"joelho":2000,"depois":0.5,"cambio":4.2}};
 /* Itens do build, em gemas, prontos: 10 fragmentos cada um. "frag" é o código do fragmento no Mercado do jogo.
    level: gemas pagas para chegar ao Nv 1.000; os outros seguem a XP do jogo (Nv 2.000 custa 8 vezes mais).
-   Preços iniciais do pokeidle.blog.br (menor preço em 04/12/2026). O PokeGarimpo calcula a média das últimas 48 h, e o site aceita colar. */
+   Preços iniciais do pokeidle.blog.br (menor preço em 04/12/2026). No site dá para trocar. */
 globalThis.PS_ITENS={ate:'04/12/2026',fonte:'referência',coinsPorGema:8e6,level:25,itens:{
 aoe:{nome:'TM AoE',frag:40530,preco:5740},
 zm:{nome:'Z-Move',frag:59194,preco:330},
