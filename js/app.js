@@ -151,7 +151,7 @@
       $('selo' + k).textContent = [f.sp !== n ? f.sp : '', exemplo ? 'exemplo' : auto[k] ? 'a melhor versão possível' : ''].filter(Boolean).map(t => '· ' + t).join(' ');
       $('tipos' + k).innerHTML = selo(f) + tipos(n);
       $('custo' + k).innerHTML = P[k] ? `<span class="nv n${P[k].nivel}">${P[k].rotulo}</span> ${P[k].lucro > 0 ? `Vendendo, sobram <b>${redondo(P[k].lucro)}</b> gemas` : P[k].nivel === 1 ? 'Acima do preço justo de venda' : 'Dentro do preço justo'}${f.moeda === 'c' ? ` · ${int(P[k].gemas)} gemas` : ''}` : 'Coloque o preço para saber se compensa.';
-      $('fatos' + k).innerHTML = [['Nota sincera', notaTag(R[k], true)], ['Nota do jogo', tagJogo(R[k].jogo)], ['Força', tagAtq(Q[k])], ['Potência', 'P' + f.p], ['Qualidade', f3(f.q)], ['IV', f.iv.reduce((x, y) => x + y) + '<small>/192</small>'], ['Level', int(f.lv)]].map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('');
+      $('fatos' + k).innerHTML = [['Nota sincera', notaTag(R[k], true)], ['Nota do jogo', tagJogo(R[k].jogo)], ['Força', tagAtq(Q[k])], ['Potência', 'P' + f.p], ['Qualidade', f3(f.q)], ['IV', f.iv.reduce((x, y) => x + y) + '<small>/192</small>'], ['Level', cor(corLv(f.lv), int(f.lv))]].map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('');
       $('luta' + k).innerHTML = [['HP de combate', L[k].hp], ['Poder PvE', L[k].pve], ['Poder PvP', L[k].pvp]].map(([t, v]) => `<div title="${int(v)}"><dt>${t}</dt><dd>${grande(v)}</dd></div>`).join('');
       const pedras = PS.itensDoBuild(f, conf).filter(x => x.grupo === 'evo' || x.grupo === 'mega'), ouro = pedras.reduce((t, x) => t + x.total, 0), chE = [ch, f.sp, ouro].join();
       if (el.dataset.ch !== chE) {
@@ -203,6 +203,8 @@
   const notaTag = (r, comTopo) => { const c = PS.CATEGORIAS[r.cat.cat]; return `<span class="nt c-${r.cat.cat}" title="Nota sincera ${f1(r.cat.nota)} entre os ${c.nome} de ${esc(r.nome)}. Está no ${topo(r)} dos que nascem nessa categoria."><i>${c.nome}</i>${f1(r.cat.nota)}</span>${comTopo ? `<small class="top">${topo(r)}</small>` : ''}`; };
   /* as 10 cores da nota do jogo, também no ataque real sem level: cinza abaixo de 350, rosa acima de 1.050 */
   const corNota = n => PS.limitar(Math.floor(n), 0, 9), corAtq = v => (v < 350 ? 0 : v > 1050 ? 9 : Math.min(8, 1 + Math.floor((v - 350) / 87.5)));
+  /* level: até 999, 1.000, 1.500, 2.000 e daí de mil em mil, até 8.000 */
+  const corLv = n => (n < 1000 ? 0 : n < 1500 ? 1 : n < 2000 ? 2 : Math.min(9, 1 + Math.floor(n / 1000)));
   const cor = (c, t) => `<span class="q q${c}">${t}</span>`, tagJogo = n => (n == null ? '—' : cor(corNota(n), f3(n))), tagAtq = v => cor(corAtq(v), int(v));
   const coins = g => { const v = g * conf.coins; return '≈ ' + (v >= 1e12 ? f1(v / 1e12) + ' tri' : v >= 1e9 ? f1(v / 1e9) + ' bi' : int(v / 1e6) + ' mi') + ' coins'; };
   const grande = v => (v >= 1e12 ? casas(v / 1e12) + ' tri' : v >= 1e9 ? casas(v / 1e9) + ' bi' : v >= 1e6 ? casas(v / 1e6) + ' mi' : v >= 1e5 ? int(v / 1e3) + ' mil' : redondoOuInt(v)), casas = v => v.toFixed(v < 10 ? 2 : v < 100 ? 1 : 0).replace('.', ','), redondoOuInt = v => int(v);
