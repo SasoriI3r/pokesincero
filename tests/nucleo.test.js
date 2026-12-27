@@ -98,8 +98,38 @@ test('card real do jogo: Abomasnow Nv 1.188, P4, qualidade 1,800', () => {
   const f = { sp: 'Abomasnow', alvo: 'Mega Abomasnow', p: 4, q: 1.8, sh: 0, iv: [21, 21, 26, 22, 15, 30], r: Array(6).fill(0), lv: 1188 };
   assert.deepEqual(PS.statsNoLevel('Abomasnow', f), [3426, 3185, 3018, 3232, 2733, 3115]);
   const c = PS.card(f);
-  assert.deepEqual([c.nota, c.ranking, c.hpCombate, Math.round(c.levelPvp)], [4.388, 5271, 41112, 381]);
+  assert.deepEqual([c.nota, c.ranking, c.hpCombate, c.levelPvp, c.pvp], [4.388, 5271, 41112, 381, 38937]);
+  assert.equal((c.pve / 1e6).toFixed(1), '3.6');
 });
 test('investimento planejado entra no custo de todas', () => {
   assert.equal(PS.custo(FICHA, { ...PS.PEDRAS, plano: 3000 }), 23000);
+});
+test('formato atual do “Copiar p/ ChatGPT”, com detalhes na mesma linha e linha de total', () => {
+  const t = `# Abomasnow — ficha do PokeIdle
+
+## O pokemon
+
+- Espécie: Abomasnow (#460) — GRASS/ICE
+- Shiny: não
+- Lendário/Mítico: não
+- Nível: 1,188
+- Potência: P4 (+25% em todos os stats)
+- Qualidade: 1.8 (melhor que 99% dos nascimentos)
+- IV somado: 135 de 192
+- Nota da Calculadora: 4.388 de 10 (Bom)
+
+| Stat | Base da espécie | Refino | IV (1–32) | Stat atual (nível 1,188) |
+|---|---|---|---|---|
+| HP | 90 | +1,200 | 21 | 3,426 |
+| ATK | 92 | 0 | 21 | 3,185 |
+| DEF | 75 | 0 | 26 | 3,018 |
+| SP.ATK | 92 | 0 | 22 | 3,232 |
+| SP.DEF | 85 | 0 | 15 | 2,733 |
+| SPD | 60 | 0 | 30 | 3,115 |
+| Total | 494 | +1,200 | 135 | 18,709 |`;
+  const o = PS.lerTexto(t);
+  assert.deepEqual([o.especie, o.sh, o.p, o.q, o.lv, o.nota, o.iv, o.r], ['Abomasnow', 0, 4, 1.8, 1188, 4.388, [21, 21, 26, 22, 15, 30], [1200, 0, 0, 0, 0, 0]]);
+});
+test('paradoxos que o jogo trata como lendários', () => {
+  for (const n of ['Walking Wake', 'Iron Leaves', 'Gouging Fire', 'Raging Bolt', 'Iron Boulder', 'Iron Crown']) assert.ok(PS.especies.get(n).lendario, n);
 });

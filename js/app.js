@@ -190,7 +190,7 @@
     regua(R);
     const cd = LADOS.map(k => PS.card(F[k])), par = (n, v) => `<tr><th scope="row">${n}</th>${cd.map(c => `<td>${v(c)}</td>`).join('')}</tr>`;
     $('card').innerHTML = `<thead><tr><th scope="col"><span class="so-leitor">Número</span></th>${LADOS.map(k => `<th scope="col"><b class="${k.toLowerCase()}">${k}</b> ${esc(F[k].sp)}</th>`).join('')}</tr></thead><tbody>${
-      par('Nota do jogo', c => f3(c.nota)) + par('Ranking (Poder)', c => (c.ranking == null ? '—' : int(c.ranking))) + par('HP de combate', c => int(c.hpCombate)) + par('No PvP, conta como Nv', c => int(c.levelPvp))}</tbody>`;
+      par('Nota do jogo', c => f3(c.nota)) + par('Ranking (Poder)', c => int(c.ranking)) + par('Poder no PvE', c => (c.pve == null ? '—' : int(c.pve))) + par('Poder no PvP', c => (c.pvp == null ? '—' : int(c.pvp))) + par('HP de combate', c => int(c.hpCombate)) + par('No PvP, conta como Nv', c => int(c.levelPvp))}</tbody>`;
     if (tela === 'melhorar') melhorar();
     if (tela === 'formulas') tabelaIv();
   }

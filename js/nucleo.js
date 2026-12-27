@@ -5,7 +5,7 @@
   const EXPOENTE = [0.95, 0.8, 0.8, 0.8, 0.8, 0.95]; // peso da qualidade em cada stat
   const BONUS_POTENCIA = [0, 0.05, 0.1, 0.25, 1];    // P1 a P5
   const MULT_SHINY = 3, MULT_LENDARIO = 4;
-  const Q_MIN = 0.8, Q_MAX = 1.8, IV_MAX = 32, LEVEL_MAX = 100000, REFINO_MAX = 999;
+  const Q_MIN = 0.8, Q_MAX = 1.8, IV_MAX = 32, LEVEL_MAX = 100000, REFINO_MAX = 9999;
   const LEVEL_TOPO = 12000; // level dos melhores jogadores (dez/2026): alcance do controle deslizante. O campo numérico aceita mais.
 
   const limitar = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -56,10 +56,18 @@
 
   /* ---------- números do card do jogo, conferidos com uma ficha real (ver tests/) ---------- */
   const levelPvp = lv => (lv <= 150 ? lv : 150 * Math.pow(lv / 150, 0.45)); // acima de 150, o PvP ranqueado comprime o level
+  /* Poder no PvE e no PvP: dano do golpe mais forte × HP de combate × defesa média. Golpe: { poder, segundos }.
+     Toda última evolução tem golpe de 600 a cada 60 s; o Z-Move vale 2.800 na caça e 1.800 no PvP, também a cada 60 s. */
+  function poderDeLuta(nome, f, lv, golpe = 600) {
+    const l = Math.max(1, Math.round(lv)), [hp, atk, def, spa, spd] = statsNoLevel(nome, f, l);
+    return Math.max(1, Math.round((2 * l / 5 + 2) * golpe * Math.max(atk, spa) / 50 / 60 * Math.max(24, 12 * hp) * ((def + spd) / 2) / 1e7));
+  }
+  const formaFinal = nome => !(globalThis.PS_EVOLUCOES[nome]);
   function card(f) {
-    const st = statsBase(f.sp, f), hp = statsNoLevel(f.sp, f)[0];
-    return { nota: notaJogo(f.sp, st), hpCombate: 12 * hp, levelPvp: levelPvp(f.lv),
-      ranking: especies.get(f.sp).lendario ? null : Math.round(10 * escore(st.reduce((a, b) => a + b, 0)) * f.lv) };
+    const st = statsBase(f.sp, f), hp = statsNoLevel(f.sp, f)[0], pvp = Math.round(levelPvp(f.lv));
+    return { nota: notaJogo(f.sp, st), hpCombate: Math.max(24, 12 * hp), levelPvp: pvp,
+      pve: formaFinal(f.sp) ? poderDeLuta(f.sp, f, f.lv) : null, pvp: formaFinal(f.sp) ? poderDeLuta(f.sp, f, pvp) : null,
+      ranking: Math.round(10 * escore(st.reduce((a, b) => a + b, 0)) * f.lv) };
   }
 
   /* ---------- nota sincera: linear, sem SPD e sem o ataque não usado ---------- */
@@ -216,6 +224,6 @@
   }
 
   globalThis.PS = { STATS, LEVEL_TOPO, Q_MIN, Q_MAX, IV_MAX, LEVEL_MAX, REFINO_MAX, REFERENCIAS, especies, acharEspecie, norm, limitar, num,
-    PEDRAS, card, levelPvp, custoExtra, custo, classe, decidir, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, melhorAlvo, sanear, paraLink, deLink,
+    PEDRAS, card, levelPvp, poderDeLuta, custoExtra, custo, classe, decidir, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, melhorAlvo, sanear, paraLink, deLink,
     lerTexto, melhorias, evolucoes };
 })();
