@@ -6,6 +6,7 @@
   const BONUS_POTENCIA = [0, 0.05, 0.1, 0.25, 1];    // P1 a P5
   const MULT_SHINY = 3, MULT_LENDARIO = 4;
   const Q_MIN = 0.8, Q_MAX = 1.8, IV_MAX = 32, LEVEL_MAX = 100000, REFINO_MAX = 999;
+  const LEVEL_TOPO = 12000; // level dos melhores jogadores (dez/2026): alcance do controle deslizante. O campo numérico aceita mais.
 
   const limitar = (v, min, max) => Math.min(max, Math.max(min, v));
   const norm = n => String(n || '').toLowerCase().replace('♀', 'f').replace('♂', 'm')
@@ -214,7 +215,7 @@
     return lista.sort((a, b) => b.ganho - a.ganho);
   }
 
-  globalThis.PS = { STATS, Q_MIN, Q_MAX, IV_MAX, LEVEL_MAX, REFINO_MAX, REFERENCIAS, especies, acharEspecie, norm, limitar, num,
+  globalThis.PS = { STATS, LEVEL_TOPO, Q_MIN, Q_MAX, IV_MAX, LEVEL_MAX, REFINO_MAX, REFERENCIAS, especies, acharEspecie, norm, limitar, num,
     PEDRAS, card, levelPvp, custoExtra, custo, classe, decidir, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, melhorAlvo, sanear, paraLink, deLink,
     lerTexto, melhorias, evolucoes };
 })();

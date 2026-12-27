@@ -1,7 +1,8 @@
 /* Interface do PokeSincero. As contas ficam em nucleo.js. */
 (() => {
   'use strict';
-  const { STATS, REFERENCIAS, especies, IV_MAX, LEVEL_MAX, REFINO_MAX, Q_MIN, Q_MAX } = PS;
+  const { STATS, REFERENCIAS, especies, IV_MAX, LEVEL_MAX, LEVEL_TOPO, REFINO_MAX, Q_MIN, Q_MAX } = PS;
+  const PASSO_LV = 1000 / Math.log10(LEVEL_TOPO); // escala logarítmica do controle de level
   const $ = id => document.getElementById(id);
   const LADOS = ['A', 'B'], outro = k => (k === 'A' ? 'B' : 'A');
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -122,7 +123,7 @@
     e.alvo.innerHTML = l.map(n => `<option>${esc(n)}</option>`).join(''); e.alvo.value = f.alvo;
     $('alvoL' + k).hidden = l.length < 2;
     e.p.value = f.p; e.sh.checked = !!f.sh;
-    por(e.q, f.q.toFixed(3)); e.qr.value = f.q; por(e.lv, f.lv); e.lvr.value = Math.round(200 * Math.log10(f.lv));
+    por(e.q, f.q.toFixed(3)); e.qr.value = f.q; por(e.lv, f.lv); e.lvr.value = Math.round(PASSO_LV * Math.log10(f.lv));
     por(e.extra, f.extra == null ? '' : int(f.extra)); e.extra.placeholder = int(PS.custoExtra({ ...f, extra: null }, conf.pedras));
     por($('preco' + k), f.preco == null ? '' : int(f.preco));
     fm.querySelectorAll('[data-iv]').forEach(x => { const v = f.iv[x.dataset.iv]; por(x, v); x.nextElementSibling.firstChild.style.width = 100 * v / IV_MAX + '%'; });
@@ -340,7 +341,7 @@
       else if (n === 'sh') f.sh = t.checked ? 1 : 0;
       else if (n === 'q' || n === 'qr') f.q = PS.num(t.value, Q_MIN, Q_MAX, f.q);
       else if (n === 'lv') f.lv = Math.round(PS.num(t.value, 1, LEVEL_MAX, f.lv));
-      else if (n === 'lvr') f.lv = Math.round(PS.limitar(10 ** (t.value / 200), 1, LEVEL_MAX));
+      else if (n === 'lvr') f.lv = Math.round(PS.limitar(10 ** (t.value / PASSO_LV), 1, LEVEL_MAX));
       preencher(k); mudou(k);
     });
     fm.addEventListener('focusout', () => setTimeout(() => preencher(k)));
