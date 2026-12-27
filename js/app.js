@@ -28,6 +28,7 @@
 
   const conf = { pedras: { ...PS.PEDRAS }, orcamento: null, base: 'igual', ...(ler('ps:conf', {}) || {}) };
   for (const k in PS.PEDRAS) conf.pedras[k] = PS.num(conf.pedras[k], 0, 1e9, PS.PEDRAS[k]);
+  conf.pedras.plano = PS.num(conf.pedras.plano, 0, 1e9, 0);
   const custo = f => PS.custo(f, conf.pedras);
   const formaDe = ler('ps:formas', {}) || {};   // última forma final escolhida no pop-up, por espécie anunciada
 
@@ -139,7 +140,8 @@
       $('nome' + k).textContent = n;
       $('selo' + k).textContent = [f.sp !== n ? f.sp : '', exemplo ? 'exemplo' : auto[k] ? 'referência: teto da forma' : ''].filter(Boolean).map(t => '· ' + t).join(' ');
       $('tipos' + k).innerHTML = selo(f) + tipos(n);
-      $('custo' + k).textContent = f.preco == null ? '' : C[k] > f.preco ? `+ ${int(C[k] - f.preco)} ${f.extra == null ? (f.sh ? 'da Mega Shiny Stone' : 'da Mega Stone') : 'de gasto extra'} = ${int(C[k])}` : 'Já na forma final';
+      const x = PS.custoExtra(f, conf.pedras), pl = conf.pedras.plano;
+      $('custo' + k).textContent = f.preco == null ? '' : x || pl ? [x ? `+ ${int(x)} ${f.extra == null ? (f.sh ? 'da Mega Shiny Stone' : 'da Mega Stone') : 'de gasto extra'}` : '', pl ? `+ ${int(pl)} do seu plano` : ''].filter(Boolean).join(' ') + ` = ${int(C[k])}` : 'Já na forma final';
       $('fatos' + k).innerHTML = [['Potência', 'P' + f.p], ['Qualidade', f3(f.q)], ['IV', f.iv.reduce((x, y) => x + y) + '<small>/192</small>'], ['Level', int(f.lv)]].map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('');
       if (el.dataset.ch !== ch) { el.dataset.ch = ch; el.innerHTML = arte(n, f.sh, 320); $('canto' + k).style.setProperty('--t', `var(--t-${especies.get(n).tipos[0]})`); }
       $('evo' + k).hidden = PS.opcoes(f.sp).length < 2;
@@ -185,6 +187,9 @@
     $('radar').innerHTML = radar(a.lv, b.lv);
     $('leitura').innerHTML = leitura(a, b, C, d, s, w).map(t => `<li>${t}</li>`).join('');
     regua(R);
+    const cd = LADOS.map(k => PS.card(F[k])), par = (n, v) => `<tr><th scope="row">${n}</th>${cd.map(c => `<td>${v(c)}</td>`).join('')}</tr>`;
+    $('card').innerHTML = `<thead><tr><th scope="col"><span class="so-leitor">Número</span></th>${LADOS.map(k => `<th scope="col"><b class="${k.toLowerCase()}">${k}</b> ${esc(F[k].sp)}</th>`).join('')}</tr></thead><tbody>${
+      par('Nota do jogo', c => f3(c.nota)) + par('Ranking (Poder)', c => (c.ranking == null ? '—' : int(c.ranking))) + par('HP de combate', c => int(c.hpCombate)) + par('No PvP, conta como Nv', c => int(c.levelPvp))}</tbody>`;
     if (tela === 'melhorar') melhorar();
     if (tela === 'formulas') tabelaIv();
   }
@@ -196,7 +201,7 @@
   function leitura(a, b, C, d, s, w) {
     const l = [];
     if (d.justo != null) {
-      const x = PS.custoExtra(F[s], conf.pedras), teto = Math.max(0, d.justo - x);
+      const x = PS.custoExtra(F[s], conf.pedras) + conf.pedras.plano, teto = Math.max(0, d.justo - x);
       l.push(`Preço de equilíbrio do ${lado(s)}: <strong>${int(teto)} gemas</strong>${x ? `, já descontando ${int(x)} de gasto extra` : ''}. Acima disso, o ${lado(w)} rende mais por gema.`);
       if (d.tipo === 'troca') l.push(`O ${lado(s)} só faz sentido se você precisa da força: cada 1% a mais de Poder sai por ${int((C[s] - C[w]) / (d.vantagem * 100))} gemas.`);
     }
@@ -447,7 +452,7 @@
     const cabe = x => x.custo != null && (conf.orcamento == null || x.custo <= conf.orcamento), ok = l.filter(cabe);
     const melhor = f => ok.reduce((m, x) => (!m || f(x) > f(m) ? x : m), null), forte = melhor(x => x.poder), rende = melhor(x => x.porMil);
     const cartao = (t, x, d) => `<div class="pick"><p>${t}</p>${x ? `${arte(x.r.nome, x.f.sh, 84)}<div><h3>#${x.pos} ${esc(x.f.sp)}</h3><b>${int(x.custo)} gemas</b><span>${d(x)}</span></div>` : '<span>Nenhuma oferta com preço cabe no orçamento.</span>'}</div>`;
-    $('picks').innerHTML = forte && forte === rende ? cartao('Compre esta: a mais forte e a que mais rende', forte, x => `Poder ${int(x.poder)} · ${dec(x.porMil)} por 1.000 gemas`)
+    $('picks').innerHTML = forte && forte === rende ? cartao(ok.length < 2 ? 'Única oferta com preço até agora' : 'Compre esta: a mais forte e a que mais rende', forte, x => `Poder ${int(x.poder)} · ${dec(x.porMil)} por 1.000 gemas`)
       : cartao(conf.orcamento == null ? 'Mais forte' : 'Mais forte no orçamento', forte, x => `Poder ${int(x.poder)}`) + cartao('Mais Poder por gema', rende, x => `${dec(x.porMil)} por 1.000 gemas`);
     grafico(l.filter(x => x.custo != null));
     const situ = x => x.custo == null ? '<span class="sit">Sem preço</span>' : x.superada ? `<span class="sit ruim">Descarte: #${x.superada.pos} é ${x.superada.poder > x.poder * 1.0005 ? 'mais forte' : 'tão forte quanto'} e ${x.superada.custo < x.custo ? 'custa menos' : 'custa igual'}</span>`
@@ -497,9 +502,9 @@
     svg.onpointerleave = () => (dica.hidden = true);
   }
   $('ordBox').onchange = ofertas;
-  for (const [id, campo] of [['pedraN', 'normal'], ['pedraS', 'shiny']]) {
+  for (const [id, campo] of [['pedraN', 'normal'], ['pedraS', 'shiny'], ['plano', 'plano']]) {
     $(id).value = int(conf.pedras[campo]);
-    $(id).addEventListener('input', ev => { conf.pedras[campo] = gemas(ev.target.value, true) ?? PS.PEDRAS[campo]; gravar('ps:conf', conf); LADOS.forEach(preencher); desenhar(); ofertas(); });
+    $(id).addEventListener('input', ev => { conf.pedras[campo] = gemas(ev.target.value, true) ?? PS.PEDRAS[campo] ?? 0; gravar('ps:conf', conf); LADOS.forEach(preencher); desenhar(); ofertas(); });
     $(id).addEventListener('blur', ev => (ev.target.value = int(conf.pedras[campo])));
   }
   $('orc').value = conf.orcamento ? int(conf.orcamento) : '';

@@ -93,3 +93,13 @@ test('ofertas superadas apontam quem é mais forte sem custar mais', () => {
   const [a, b, c] = PS.analisarOfertas([{ poder: 100, custo: 50 }, { poder: 120, custo: 40 }, { poder: 200, custo: 300 }]);
   assert.equal(a.superada, b); assert.equal(b.superada, null); assert.equal(c.superada, null);
 });
+
+test('card real do jogo: Abomasnow Nv 1.188, P4, qualidade 1,800', () => {
+  const f = { sp: 'Abomasnow', alvo: 'Mega Abomasnow', p: 4, q: 1.8, sh: 0, iv: [21, 21, 26, 22, 15, 30], r: Array(6).fill(0), lv: 1188 };
+  assert.deepEqual(PS.statsNoLevel('Abomasnow', f), [3426, 3185, 3018, 3232, 2733, 3115]);
+  const c = PS.card(f);
+  assert.deepEqual([c.nota, c.ranking, c.hpCombate, Math.round(c.levelPvp)], [4.388, 5271, 41112, 381]);
+});
+test('investimento planejado entra no custo de todas', () => {
+  assert.equal(PS.custo(FICHA, { ...PS.PEDRAS, plano: 3000 }), 23000);
+});

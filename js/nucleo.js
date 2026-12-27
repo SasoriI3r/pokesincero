@@ -53,6 +53,14 @@
     return mil3(10 * (limitar(escore(st.reduce((a, b) => a + b, 0)), min, max) - min) / (max - min));
   }
 
+  /* ---------- números do card do jogo, conferidos com uma ficha real (ver tests/) ---------- */
+  const levelPvp = lv => (lv <= 150 ? lv : 150 * Math.pow(lv / 150, 0.45)); // acima de 150, o PvP ranqueado comprime o level
+  function card(f) {
+    const st = statsBase(f.sp, f), hp = statsNoLevel(f.sp, f)[0];
+    return { nota: notaJogo(f.sp, st), hpCombate: 12 * hp, levelPvp: levelPvp(f.lv),
+      ranking: especies.get(f.sp).lendario ? null : Math.round(10 * escore(st.reduce((a, b) => a + b, 0)) * f.lv) };
+  }
+
   /* ---------- nota sincera: linear, sem SPD e sem o ataque não usado ---------- */
   const indicesAtaque = nome => [...especies.get(nome).ataque].map(k => (k === 'A' ? 1 : 3));
   const compor = (nome, v) => {
@@ -101,12 +109,13 @@
   /* ---------- mercado ---------- */
   /* Preços das pedras em gemas. Padrão: referência de 04/12/2026 do pokeidle.blog.br; o usuário pode mudar na tela Ofertas. */
   const PEDRAS = { normal: 1180, shiny: 6500 };
+  /* gastos.plano: o que será investido em qualquer uma que for comprada (AoE TM, Z-Move...) */
   /* gasto para o Pokémon anunciado chegar à forma avaliada; f.extra é o valor informado à mão */
   function custoExtra(f, pedras = PEDRAS) {
     if (f.extra != null) return f.extra;
     return /^Mega /.test(f.alvo) && !/^Mega /.test(f.sp) ? (f.sh ? pedras.shiny : pedras.normal) : 0;
   }
-  const custo = (f, pedras) => (f.preco == null ? null : f.preco + custoExtra(f, pedras));
+  const custo = (f, pedras) => (f.preco == null ? null : f.preco + custoExtra(f, pedras) + (pedras?.plano || 0));
   const classe = f => (f.sh ? (f.p === 5 ? 'Shiny P5' : 'Shiny') : f.p === 5 ? 'P5' : 'Normal');
 
   /* mede x e y ({ poder, custo }) e diz qual comprar */
@@ -206,6 +215,6 @@
   }
 
   globalThis.PS = { STATS, Q_MIN, Q_MAX, IV_MAX, LEVEL_MAX, REFINO_MAX, REFERENCIAS, especies, acharEspecie, norm, limitar, num,
-    PEDRAS, custoExtra, custo, classe, decidir, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, melhorAlvo, sanear, paraLink, deLink,
+    PEDRAS, card, levelPvp, custoExtra, custo, classe, decidir, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, melhorAlvo, sanear, paraLink, deLink,
     lerTexto, melhorias, evolucoes };
 })();

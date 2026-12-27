@@ -49,6 +49,7 @@
         <div id="radar"></div>
         <div><h2 id="h-hex">Vale o preço?</h2><ul class="leitura" id="leitura"></ul></div>
       </section>
+      <section class="painel" aria-labelledby="h-card"><h2 id="h-card">Como aparece no jogo</h2><p class="nota">Do Pokémon anunciado, no level atual dele. Confira com o card para saber se a ficha está certa.</p><div class="rola"><table class="tab" id="card"></table></div></section>
     </div>
     <div class="ficha b" id="fichaB"></div>
   </div>
@@ -100,9 +101,10 @@
     <label>Seu orçamento<input type="text" id="orc" inputmode="numeric" placeholder="Sem limite"></label>
     <label>Mega Stone<input type="text" id="pedraN" inputmode="numeric"></label>
     <label>Mega Shiny Stone<input type="text" id="pedraS" inputmode="numeric"></label>
+    <label>Investimento planejado<input type="text" id="plano" inputmode="numeric"></label>
     <label>Ordenar por<select id="ordBox"><option value="poder">Poder</option><option value="mil">Poder por gema</option><option value="custo">Menor custo</option></select></label>
     <div class="campo"><span>Comparar no</span><div class="seg" role="group" aria-label="Level da comparação" id="baseO"><button type="button" data-l="igual">Mesmo level</button><button type="button" data-l="hoje">Level atual</button></div></div>
-    <p class="nota">As pedras entram no custo de quem ainda não é Mega. Os valores iniciais são de 04/12/2026 (<a href="https://pokeidle.blog.br/preco-fragmentos-pokeidle/">PokeIdle Blog BR</a>): atualize pela Tabela de preços do jogo.</p>
+    <p class="nota">As pedras entram no custo de quem ainda não é Mega. Os valores iniciais são de 04/12/2026 (<a href="https://pokeidle.blog.br/preco-fragmentos-pokeidle/">PokeIdle Blog BR</a>): atualize pela Tabela de preços do jogo. Em “Investimento planejado”, coloque o que você vai gastar em qualquer uma que comprar, como AoE TM ou Z-Move.</p>
   </div>
   <div id="painelOfertas"><div class="picks" id="picks"></div><div class="painel grafico" id="grafico"></div><div class="rola"><table class="tab rank" id="box"></table></div></div>
   <p class="nota">As ofertas ficam salvas só neste navegador.</p>
@@ -114,10 +116,10 @@
   <div class="formulas">
     <article class="painel"><h2>Stat no level</h2><code>(base + refino + 2 × IV) × qualidade<sup>e</sup> × potência × shiny × lendário × level ÷ 100</code>
       <ul><li>e = 0,95 em HP e SPD; 0,80 nos demais.</li><li>Potência: P1 ×1,00 · P2 ×1,05 · P3 ×1,10 · P4 ×1,25 · P5 ×2,00.</li><li>Shiny ×3. Lendário, mítico e Ultra Beast ×4.</li><li>Pela fórmula, 1 ponto de IV equivale a 2 de refino no mesmo stat.</li></ul></article>
-    <article class="painel"><h2>Nota do jogo</h2><p>Soma dos 6 stats sem level, em escala logarítmica entre a pior e a melhor versão da espécie. Lendários não têm essa nota.</p></article>
+    <article class="painel"><h2>Números do card</h2><ul><li>Nota do jogo: soma dos 6 stats sem level, em escala logarítmica entre a pior e a melhor versão da espécie. Lendários não têm.</li><li>HP de combate: 12 × HP.</li><li>Ranking: a mesma escala, mas igual para todas as espécies, × level.</li><li>Level no PvP ranqueado: inteiro até 150; depois, 150 × (level ÷ 150)<sup>0,45</sup>.</li></ul></article>
     <article class="painel sincera"><h2>Nota sincera</h2><code>(3 × Força + 2 × HP + DEF + SP.DEF) ÷ 7</code><p>Escala linear de 0 a 10, sem SPD e sem o ataque que a espécie não usa. Não muda com o level e é relativa à própria espécie: um 6 de Charizard não se compara com um 6 de Mewtwo.</p></article>
     <article class="painel"><h2>Poder</h2><p>A Nota sincera em escala absoluta: 0 vira o Poder da pior versão daquela forma e 10, o da melhor. Dentro da mesma forma, a ordem é sempre a da nota. Entre formas diferentes, é o que permite comparar.</p></article>
-    <article class="painel"><h2>Custo total</h2><p>Preço do anúncio mais o gasto até a forma final. Se o anunciado ainda não é Mega, entra a Mega Stone, ou a Mega Shiny Stone se for shiny. Outros gastos, como pedras de evolução comuns e formas Primal, você informa em “Gasto extra”.</p></article>
+    <article class="painel"><h2>Custo total</h2><p>Preço do anúncio mais o gasto até a forma final e o investimento planejado. Se o anunciado ainda não é Mega, entra a Mega Stone, ou a Mega Shiny Stone se for shiny. Outros gastos, como pedras de evolução comuns e formas Primal, você informa em “Gasto extra”.</p></article>
     <article class="painel"><h2>Qual comprar</h2><p>Mais forte e não mais caro: compra direta. Mais forte e mais caro: vence quem entrega mais Poder por gema. O preço de equilíbrio é o que igualaria os dois.</p></article>
   </div>
   <section class="painel" aria-labelledby="h-iv"><div class="cab"><h2 id="h-iv">Stats do IV 1 ao 32, sem level</h2><label class="linha">Versão<select id="ivV"></select></label></div>
