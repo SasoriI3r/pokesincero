@@ -140,6 +140,15 @@
   }
   /* Força: média dos ataques que a forma usa, sem level (como a Calculadora do jogo mostra) */
   const forca100 = f => { const n = f.alvo || f.sp, s = statsBase(n, f), at = indicesAtaque(n); return Math.round(at.reduce((t, i) => t + s[i], 0) / at.length); };
+  /* a Força só diz algo comparada com o que aquela forma alcança naquela versão (Normal, P5, Shiny ou Shiny P5): [Mín, Máx], sem refino */
+  const faixas = new Map();
+  function faixaForca(nome, cat) {
+    const k = cat + nome; let l = faixas.get(k);
+    if (!l) { const c = CATEGORIAS[cat]; l = [forca100(ficha(nome, c.pmin, c.sh, Q_MIN, Array(6).fill(1))), forca100(ficha(nome, c.pmax, c.sh, Q_MAX, Array(6).fill(IV_MAX)))]; faixas.set(k, l); }
+    return l;
+  }
+  /* 0 (cinza, o Mín) a 9 (rosa, a um passo do Máx) */
+  const corForca = (nome, cat, v) => { const [a, b] = faixaForca(nome, cat); return limitar(Math.floor(10 * (v - a) / (b - a)), 0, 9); };
   /* números de luta da forma final no level atual; o Z-Move entra se o Pokémon já tem */
   const luta = f => { const n = f.alvo || f.sp; return { hp: Math.max(24, 12 * statsNoLevel(n, f)[0]), pve: poderDeLuta(n, f, f.lv, f.zm ? 2800 : 600), pvp: poderDeLuta(n, f, Math.round(levelPvp(f.lv)), f.zm ? 1800 : 600) }; };
   const poder100 = f => poder(f.alvo || f.sp, statsBase(f.alvo || f.sp, f));
@@ -215,10 +224,10 @@
 
   /* ---------- fichas ---------- */
   const REFERENCIAS = [
-    ['Normal mín.', 'normal', 1, Q_MIN, 1, 0], ['Normal máx.', 'normal', 4, Q_MAX, IV_MAX, 0],
-    ['P5 mín.', 'p5', 5, Q_MIN, 1, 0], ['P5 máx.', 'p5', 5, Q_MAX, IV_MAX, 0],
-    ['Shiny mín.', 'shiny', 1, Q_MIN, 1, 1], ['Shiny máx.', 'shiny', 4, Q_MAX, IV_MAX, 1],
-    ['Shiny P5 mín.', 'shinyp5', 5, Q_MIN, 1, 1], ['Shiny P5 máx.', 'shinyp5', 5, Q_MAX, IV_MAX, 1]
+    ['Normal Mín', 'normal', 1, Q_MIN, 1, 0], ['Normal Máx', 'normal', 4, Q_MAX, IV_MAX, 0],
+    ['P5 Mín', 'p5', 5, Q_MIN, 1, 0], ['P5 Máx', 'p5', 5, Q_MAX, IV_MAX, 0],
+    ['Shiny Mín', 'shiny', 1, Q_MIN, 1, 1], ['Shiny Máx', 'shiny', 4, Q_MAX, IV_MAX, 1],
+    ['Shiny P5 Mín', 'shinyp5', 5, Q_MIN, 1, 1], ['Shiny P5 Máx', 'shinyp5', 5, Q_MAX, IV_MAX, 1]
   ].map(([nome, classe, p, q, iv, sh]) => ({ nome, classe, p, q, sh, iv: rep(iv), r: rep(0) }));
 
   const num = (v, a, b, d) => { v = parseFloat(v); return Number.isFinite(v) ? limitar(v, a, b) : d; };
@@ -287,6 +296,6 @@
   }
 
   globalThis.PS = { STATS, LEVEL_TOPO, Q_MIN, Q_MAX, IV_MAX, LEVEL_MAX, REFINO_MAX, REFERENCIAS, especies, acharEspecie, norm, limitar, num,
-    ITENS, itensDoBuild, custoBuild, emGemas, precoItem, precoLevel, precoJusto, julgarPreco, liquido, NIVEIS, forca100, luta, CATEGORIAS, categoria, notaCategoria, regua, topo, card, levelPvp, poderDeLuta, classe, MERCADO, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, destinos, melhorAlvo, sanear, paraLink, deLink,
+    ITENS, itensDoBuild, custoBuild, emGemas, precoItem, precoLevel, precoJusto, julgarPreco, liquido, NIVEIS, forca100, faixaForca, corForca, luta, CATEGORIAS, categoria, notaCategoria, regua, topo, card, levelPvp, poderDeLuta, classe, MERCADO, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, destinos, melhorAlvo, sanear, paraLink, deLink,
     lerTexto, melhorias, evolucoes };
 })();

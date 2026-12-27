@@ -152,7 +152,7 @@
       $('selo' + k).textContent = [f.sp !== n ? f.sp : '', exemplo ? 'exemplo' : auto[k] ? 'a melhor versão possível' : ''].filter(Boolean).map(t => '· ' + t).join(' ');
       $('tipos' + k).innerHTML = selo(f) + tipos(n);
       $('custo' + k).innerHTML = P[k] ? `<span class="nv n${P[k].nivel}">${P[k].rotulo}</span> ${P[k].lucro > 0 ? `Vendendo, sobram <b>${redondo(P[k].lucro)}</b> gemas` : P[k].nivel === 1 ? 'Acima do preço justo de venda' : 'Dentro do preço justo'}${f.moeda === 'c' ? ` · ${int(P[k].gemas)} gemas` : ''}` : 'Coloque o preço para saber se compensa.';
-      $('fatos' + k).innerHTML = [['Nota sincera', notaTag(R[k], true)], ['Nota do jogo', tagJogo(R[k].jogo)], ['Força', tagAtq(Q[k])], ['Potência', 'P' + f.p], ['Qualidade', f3(f.q)], ['IV', f.iv.reduce((x, y) => x + y) + '<small>/192</small>'], ['Level', cor(corLv(f.lv), int(f.lv))]].map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('');
+      $('fatos' + k).innerHTML = [['Nota sincera', notaTag(R[k], true)], ['Nota do jogo', tagJogo(R[k].jogo)], ['Força', tagForca(f, true)], ['Potência', 'P' + f.p], ['Qualidade', f3(f.q)], ['IV', f.iv.reduce((x, y) => x + y) + '<small>/192</small>'], ['Level', cor(corLv(f.lv), int(f.lv))]].map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('');
       $('luta' + k).innerHTML = [['HP de combate', L[k].hp], ['Poder PvE', L[k].pve], ['Poder PvP', L[k].pvp]].map(([t, v]) => `<div title="${int(v)}"><dt>${t}</dt><dd>${grande(v)}</dd></div>`).join('');
       const pedras = PS.itensDoBuild(f, conf).filter(x => x.grupo === 'evo' || x.grupo === 'mega'), ouro = pedras.reduce((t, x) => t + x.total, 0), chE = [ch, f.sp, ouro].join();
       if (el.dataset.ch !== chE) {
@@ -165,7 +165,7 @@
 
     /* miolo: as quatro respostas do versus */
     const est = LADOS.filter(k => !J[k].conhecida), til = k => (J[k].conhecida ? '' : '~');
-    $('placar4').innerHTML = [['nota', 'Nota sincera', k => R[k].cat.nota, k => f1(R[k].cat.nota), k => PS.CATEGORIAS[R[k].cat.cat].nome], ['compra', 'Compra', k => J[k].compra, k => til(k) + grande(J[k].compra), k => coins(J[k].compra)], ['venda', 'Venda', k => J[k].venda, k => til(k) + grande(J[k].venda), k => coins(J[k].venda)], ['forca', 'Força', k => Q[k], k => int(Q[k]), () => '']]
+    $('placar4').innerHTML = [['nota', 'Nota sincera', k => R[k].cat.nota, k => f1(R[k].cat.nota), k => PS.CATEGORIAS[R[k].cat.cat].nome], ['compra', 'Compra', k => J[k].compra, k => til(k) + grande(J[k].compra), k => coins(J[k].compra)], ['venda', 'Venda', k => J[k].venda, k => til(k) + grande(J[k].venda), k => coins(J[k].venda)], ['forca', 'Força', k => Q[k], k => int(Q[k]), k => `Máx ${int(PS.faixaForca(R[k].nome, R[k].cat.cat)[1])}`]]
       .map(([id, t, v, mostra, sub]) => { const x = v('A'), y = v('B'), g = Math.abs(x / (y || 1e-9) - 1) < 5e-3 ? '' : x > y ? 'a' : 'b', c = k => `<b class="${k.toLowerCase()}">${mostra(k)}${sub(k) ? `<small>${sub(k)}</small>` : ''}</b>`; return `<div class="pl ${id}" data-g="${g}">${c('A')}<span>${t}${id === 'compra' || id === 'venda' ? '<small>gemas</small>' : ''}</span>${c('B')}</div>`; }).join('');
     $('placarSub').textContent = est.length ? `~ estimativa: há poucos anúncios de ${[...new Set(est.map(k => (especies.get(R[k].nome).lendario ? 'lendário' : PS.CATEGORIAS[R[k].cat.cat].nome)))].join(' e ')} para medir.` : 'Preço justo de cada um, sem contar itens.';
 
@@ -181,7 +181,7 @@
     { const x = $('l-sinc'); x.querySelector('.v.a').innerHTML = notaTag(a); x.querySelector('.v.b').innerHTML = notaTag(b); if (a.cat.cat !== b.cat.cat || a.nome !== b.nome) { x.dataset.g = ''; x.querySelector('small').textContent = 'cada um na sua categoria'; } }
     for (const k of ['compra', 'venda']) linha(k, J.A[k], J.B[k], redondo, Math.max(J.A[k], J.B[k]), { pct: 1 });
     for (const k of ['hp', 'pve', 'pvp']) linha(k, L.A[k], L.B[k], grande, Math.max(L.A[k], L.B[k]), { pct: 1 });
-    linha('forca', a.poder.forca, b.poder.forca, int, Math.max(a.poder.forca, b.poder.forca), { pct: 1 }); if (igual) for (const [q, x] of [['.v.a', a], ['.v.b', b]]) $('l-forca').querySelector(q).innerHTML = tagAtq(x.poder.forca);
+    linha('forca', a.poder.forca, b.poder.forca, int, Math.max(a.poder.forca, b.poder.forca), { pct: 1 }); if (igual) for (const [q, k] of [['.v.a', 'A'], ['.v.b', 'B']]) $('l-forca').querySelector(q).innerHTML = tagForca(F[k]);
     linha('res', a.poder.resistencia, b.poder.resistencia, int, Math.max(a.poder.resistencia, b.poder.resistencia), { pct: 1 });
     const mx = Math.max(...a.lv, ...b.lv), fora = (r, i) => i === 5 || ((i === 1 || i === 3) && !r.ataque.includes(i));
     STATS.forEach((_, i) => linha('s' + i, a.lv[i], b.lv[i], int, mx, { ia: F.A.iv[i], ib: F.B.iv[i], pct: 1, fora: fora(a, i) && fora(b, i) }));
@@ -202,11 +202,11 @@
   const topo = r => { const t = PS.topo(r.nome, r.cat.cat, r.cat.nota); return 'top ' + (t < 1 ? f1(t) : Math.ceil(t)) + '%'; };
   /* Nota sincera: a etiqueta diz a categoria, o número vai de 0,0 a 10,0 dentro dela */
   const notaTag = (r, comTopo) => { const c = PS.CATEGORIAS[r.cat.cat]; return `<span class="nt c-${r.cat.cat}" title="Nota sincera ${f1(r.cat.nota)} entre os ${c.nome} de ${esc(r.nome)}. Está no ${topo(r)} dos que nascem nessa categoria."><i>${c.nome}</i>${f1(r.cat.nota)}</span>${comTopo ? `<small class="top">${topo(r)}</small>` : ''}`; };
-  /* as 10 cores da nota do jogo, também no ataque real sem level: cinza abaixo de 350, rosa acima de 1.050 */
-  const corNota = n => PS.limitar(Math.floor(n), 0, 9), corAtq = v => (v < 350 ? 0 : v > 1050 ? 9 : Math.min(8, 1 + Math.floor((v - 350) / 87.5)));
+  /* as 10 cores da nota do jogo. Na Força, elas vão do Mín ao Máx daquela espécie na versão dela */
+  const corNota = n => PS.limitar(Math.floor(n), 0, 9);
   /* level: até 999, 1.000, 1.500, 2.000 e daí de mil em mil, até 8.000 */
   const corLv = n => (n < 1000 ? 0 : n < 1500 ? 1 : n < 2000 ? 2 : Math.min(9, 1 + Math.floor(n / 1000)));
-  const cor = (c, t) => `<span class="q q${c}">${t}</span>`, tagJogo = n => (n == null ? '—' : cor(corNota(n), f3(n))), tagAtq = v => cor(corAtq(v), int(v));
+  const cor = (c, t) => `<span class="q q${c}">${t}</span>`, tagJogo = n => (n == null ? '—' : cor(corNota(n), f3(n))), tagForca = (f, comMax) => { const n = f.alvo || f.sp, c = PS.categoria(f), v = PS.forca100(f), [a, b] = PS.faixaForca(n, c); return `<span class="q q${PS.corForca(n, c, v)}" title="${esc(n)} ${PS.CATEGORIAS[c].nome}: Força de ${int(a)} (Mín) a ${int(b)} (Máx)">${int(v)}</span>${comMax ? `<small>/${int(b)}</small>` : ''}`; };
   const coins = g => { const v = g * conf.coins; return '≈ ' + (v >= 1e12 ? f1(v / 1e12) + ' tri' : v >= 1e9 ? f1(v / 1e9) + ' bi' : int(v / 1e6) + ' mi') + ' coins'; };
   const grande = v => (v >= 1e12 ? casas(v / 1e12) + ' tri' : v >= 1e9 ? casas(v / 1e9) + ' bi' : v >= 1e6 ? casas(v / 1e6) + ' mi' : v >= 1e5 ? int(v / 1e3) + ' mil' : redondoOuInt(v)), casas = v => v.toFixed(v < 10 ? 2 : v < 100 ? 1 : 0).replace('.', ','), redondoOuInt = v => int(v);
   const selo = f => { const c = PS.classe(f); return c === 'Normal' ? '' : `<span class="tipo brilho">${c}</span>`; };
@@ -404,7 +404,7 @@
     if (o.length < 2) return;
     const l = o.map(n => ({ n, r: PS.avaliar({ ...f, alvo: n, lv: 100 }), v: PS.precoJusto({ ...f, alvo: n }, conf), x: PS.itensDoBuild({ ...f, alvo: n }, conf).filter(i => i.grupo === 'mega').reduce((t, i) => t + i.total, 0) })).sort((x, y) => y.r.poder.geral - x.r.poder.geral);
     d.innerHTML = `<form method="dialog"><div class="cab"><h2 id="dlgT">Qual forma final para ${esc(f.sp)}?</h2><button class="bt" value="">${inicio ? 'Manter ' + esc(f.alvo) : 'Fechar'}</button></div><div class="ops">${l.map(({ n, r, x, v }, i) =>
-      `<button value="${esc(n)}" ${n === f.alvo ? 'aria-current="true"' : ''}>${arte(n, f.sh, 120)}<b>${esc(n)}</b><span>${notaTag(r)}</span><span>Força ${tagAtq(PS.forca100({ ...f, alvo: n }))}</span><span>Compra ${redondo(v.compra)} · Venda ${redondo(v.venda)}</span>${x ? `<span>+ ${int(x)} gemas da pedra</span>` : semMega(f.sp, n) ? '<span class="sem">Sem Mega: não gasta a pedra</span>' : ''}</button>`).join('')}</div>${l.some(i => semMega(f.sp, i.n)) ? '<p class="nota">Compra e Venda não mudam sem a Mega: o mercado já cobra pelo que o Pokémon pode virar. O que muda é a Força, o Poder e a Nota sincera.</p>' : ''}</form>`;
+      `<button value="${esc(n)}" ${n === f.alvo ? 'aria-current="true"' : ''}>${arte(n, f.sh, 120)}<b>${esc(n)}</b><span>${notaTag(r)}</span><span>Força ${tagForca({ ...f, alvo: n }, true)}</span><span>Compra ${redondo(v.compra)} · Venda ${redondo(v.venda)}</span>${x ? `<span>+ ${int(x)} gemas da pedra</span>` : semMega(f.sp, n) ? '<span class="sem">Sem Mega: não gasta a pedra</span>' : ''}</button>`).join('')}</div>${l.some(i => semMega(f.sp, i.n)) ? '<p class="nota">Compra e Venda não mudam sem a Mega: o mercado já cobra pelo que o Pokémon pode virar. O que muda é a Força, o Poder e a Nota sincera.</p>' : ''}</form>`;
     d.returnValue = '';
     d.onclose = () => { if (d.returnValue) { f.alvo = d.returnValue; lembrar(f); pronto(d.returnValue); } };
     d.showModal();
@@ -452,7 +452,7 @@
     $('rankInfo').textContent = l.length ? `${int(l.length)} ${l.length === 1 ? 'espécie' : 'espécies'} no level ${int(lv)}. Toque no nome de uma coluna para reordenar.` : 'Nenhuma espécie com esses filtros. Tente “Todas as formas” ou outro tipo.';
     $('rank').innerHTML = !l.length ? '' : `<thead><tr><th scope="col">#</th><th scope="col" class="esq">Espécie</th>${COL.map(([k, n]) => `<th scope="col" ${ordem === k ? 'aria-sort="descending"' : ''}><button type="button" data-o="${k}">${n}</button></th>`).join('')}<th scope="col">Usar em</th></tr></thead><tbody>${
       l.slice(0, qtd).map(x => `<tr><td class="pos">${x.pos}</td><th scope="row" class="esq"><div class="esp">${arte(x.e.nome, cond.sh, 48, true)}<div><b>${esc(x.e.nome)}</b><div class="tipos">${tipos(x.e.nome)}</div></div></div><i class="fio" style="width:${100 * val(x) / mx}%"></i></th>${
-        COL.map(([k]) => `<td class="${ordem === k ? 'forte' : ''}">${k === 'forca' && lv === 100 ? tagAtq(x.forca) : int(typeof k === 'number' ? x.s[k] : x[k])}</td>`).join('')}<td class="usar"><button type="button" class="bt a" data-l="A" data-n="${esc(x.e.nome)}" aria-label="Usar ${esc(x.e.nome)} no lado A">A</button><button type="button" class="bt b" data-l="B" data-n="${esc(x.e.nome)}" aria-label="Usar ${esc(x.e.nome)} no lado B">B</button></td></tr>`).join('')}</tbody>`;
+        COL.map(([k]) => `<td class="${ordem === k ? 'forte' : ''}">${int(typeof k === 'number' ? x.s[k] : x[k])}</td>`).join('')}<td class="usar"><button type="button" class="bt a" data-l="A" data-n="${esc(x.e.nome)}" aria-label="Usar ${esc(x.e.nome)} no lado A">A</button><button type="button" class="bt b" data-l="B" data-n="${esc(x.e.nome)}" aria-label="Usar ${esc(x.e.nome)} no lado B">B</button></td></tr>`).join('')}</tbody>`;
     $('mais').hidden = l.length <= qtd;
   }
   $('filtros').addEventListener('input', () => { qtd = 50; ranking(); });
@@ -503,7 +503,7 @@
       : !cabe(x) ? '<span class="sit">Acima do orçamento</span>' : x.n.nivel === 1 ? '<span class="sit">Acima do preço justo de venda</span>' : `<span class="sit bom">${x === rende ? 'Melhor preço' : x === forte ? 'Mais forte' : 'Vale considerar'}</span>`;
     $('box').innerHTML = `<thead><tr><th scope="col">#</th><th scope="col" class="esq">Oferta</th><th scope="col">Nota sincera</th><th scope="col">Nota do jogo</th><th scope="col">Força</th><th scope="col">Preço</th><th scope="col">Compra</th><th scope="col">Venda</th><th scope="col">Poder PvE</th><th scope="col">HP de combate</th><th scope="col">Build</th><th scope="col" class="esq">Situação</th><th scope="col">Comparar</th><th scope="col"><span class="so-leitor">Apagar</span></th></tr></thead><tbody>${l.map(x => `<tr class="${x.superada ? 'superada' : ''}">
       <td class="pos">${x.pos}</td><th scope="row" class="esq"><div class="esp">${arte(x.r.nome, x.f.sh, 48, true)}<div><b>${esc(x.f.sp)}</b><div class="tipos">${selo(x.f) || '<span class="tipo comum">Normal</span>'}${x.f.sp !== x.r.nome ? `<small>vira ${esc(x.r.nome)}</small>` : ''}</div></div></div></th>
-      <td>${notaTag(x.r)}</td><td>${tagJogo(x.r.jogo)}</td><td>${tagAtq(x.forca)}</td><td><input class="pr" type="text" inputmode="numeric" data-p="${x.i}" value="${x.f.preco == null ? '' : int(x.f.preco)}" placeholder="${x.f.moeda === 'c' ? 'coins' : 'gemas'}" title="Em ${x.f.moeda === 'c' ? 'coins' : 'gemas'}" aria-label="Preço de ${esc(x.f.sp)}, oferta ${x.pos}"></td><td title="${coins(x.pj.compra)}">${redondo(x.pj.compra)}</td><td title="${coins(x.pj.venda)}">${redondo(x.pj.venda)}</td><td>${grande(x.luta.pve)}</td><td>${grande(x.luta.hp)}</td><td>${int(x.itens)}</td><td class="esq quebra">${x.n ? `<span class="nv n${x.n.nivel}">${x.n.rotulo}</span> ` : ''}${situ(x)}</td>
+      <td>${notaTag(x.r)}</td><td>${tagJogo(x.r.jogo)}</td><td>${tagForca(x.f)}</td><td><input class="pr" type="text" inputmode="numeric" data-p="${x.i}" value="${x.f.preco == null ? '' : int(x.f.preco)}" placeholder="${x.f.moeda === 'c' ? 'coins' : 'gemas'}" title="Em ${x.f.moeda === 'c' ? 'coins' : 'gemas'}" aria-label="Preço de ${esc(x.f.sp)}, oferta ${x.pos}"></td><td title="${coins(x.pj.compra)}">${redondo(x.pj.compra)}</td><td title="${coins(x.pj.venda)}">${redondo(x.pj.venda)}</td><td>${grande(x.luta.pve)}</td><td>${grande(x.luta.hp)}</td><td>${int(x.itens)}</td><td class="esq quebra">${x.n ? `<span class="nv n${x.n.nivel}">${x.n.rotulo}</span> ` : ''}${situ(x)}</td>
       <td class="usar"><button type="button" class="bt a" data-l="A" data-i="${x.i}" aria-label="Usar como oferta A">A</button><button type="button" class="bt b" data-l="B" data-i="${x.i}" aria-label="Usar como oferta B">B</button></td><td><button type="button" class="bt" data-x="${x.i}" aria-label="Apagar oferta ${x.pos}, ${esc(x.f.sp)}" title="Apagar">✕</button></td></tr>`).join('')}</tbody>`;
   }
 
@@ -571,7 +571,7 @@
   };
 
   /* ---------- fórmulas ---------- */
-  $('ivV').innerHTML = REFERENCIAS.map((r, i) => `<option value="${i}">${r.nome.replace(/( P5)? m[íá].*/, '')} P${r.p} · Q ${f3(r.q)}</option>`).join('');
+  $('ivV').innerHTML = REFERENCIAS.map((r, i) => `<option value="${i}">${r.nome.replace(/( P5)? M[íá].*/, '')} P${r.p} · Q ${f3(r.q)}</option>`).join('');
   $('ivV').value = 7; $('ivV').onchange = tabelaIv;
   function tabelaIv() {
     const r = REFERENCIAS[$('ivV').value], nome = F.A.alvo;

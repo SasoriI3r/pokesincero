@@ -170,3 +170,8 @@ test('a última evolução também pode ser escolhida, sem mudar o preço do an�
   const k = x => PS.itensDoBuild(x, { build: { evo: 1, mega: 1 } }).map(i => i.k); assert.ok(!k(f).includes('mega')); assert.ok(k(m).includes('mega')); assert.deepEqual(k({ ...f, sh: 1 }).slice(0, 1), ['shinyStone']);
   assert.match(PS.sanear({ ...FICHA, sp: 'Charmander', alvo: '' }).alvo, /^Mega /); // sem escolha, continua sugerindo a mais forte
 });
+test('cor da Força: cinza no Mín e rosa no Máx de cada espécie e versão', () => {
+  for (const n of PS.especies.keys()) PS.REFERENCIAS.forEach((r, i) => { const cat = ['N', 'P5', 'S', 'SP5'][i >> 1], v = PS.forca100({ ...r, sp: n, alvo: n, lv: 1 }), x = PS.faixaForca(n, cat); assert.equal(v, x[i % 2], n); assert.equal(PS.corForca(n, cat, v), i % 2 ? 9 : 0, n); });
+  const [a] = PS.faixaForca('Rampardos', 'P5'); assert.ok(PS.corForca('Rampardos', 'P5', a + 300) > PS.corForca('Rampardos', 'S', a + 300)); // o mesmo número vale menos numa versão mais forte
+  assert.ok(PS.REFERENCIAS.every(r => / (Mín|Máx)$/.test(r.nome)));
+});
