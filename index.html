@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>PokeSincero: compare Pokémon do pokeidle.io</title>
-<meta name="description" content="Compare duas fichas do pokeidle.io lado a lado, veja quanto vale cada melhoria e descubra quais espécies batem mais forte.">
+<title>PokeSincero: qual oferta do mercado vale a pena</title>
+<meta name="description" content="Compare Pokémon à venda no mercado do pokeidle.io: força real, custo até a forma final e qual rende mais por gema.">
 <meta name="theme-color" content="#12151b">
 <meta property="og:type" content="website">
-<meta property="og:title" content="PokeSincero: qual dos dois é melhor?">
-<meta property="og:description" content="Comparador, simulador de melhorias e ranking de espécies para o pokeidle.io.">
+<meta property="og:title" content="PokeSincero: qual oferta comprar?">
+<meta property="og:description" content="Força real, custo até a forma final e Poder por gema das ofertas do pokeidle.io.">
 <meta property="og:image" content="https://sasorii3r.github.io/pokesincero/img/capa.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/logo.svg" type="image/svg+xml">
@@ -19,7 +19,7 @@
 <header class="topo">
   <a class="marca" href="#duelo" aria-label="PokeSincero, início"><img src="img/logo.svg" alt="" width="34" height="34"><span>Poke<em>Sincero</em></span></a>
   <nav class="abas" aria-label="Seções">
-    <a href="#duelo">Duelo</a><a href="#melhorar">Melhorar</a><a href="#ranking">Ranking</a><a href="#box">Box <span id="boxN" class="cont" hidden></span></a><a href="#formulas">Fórmulas</a>
+    <a href="#duelo">Versus</a><a href="#ofertas">Ofertas <span id="boxN" class="cont" hidden></span></a><a href="#melhorar">Atributos</a><a href="#ranking">Ranking</a><a href="#formulas">Fórmulas</a>
   </nav>
   <button type="button" class="bt" id="compartilhar">Copiar link</button>
 </header>
@@ -27,9 +27,9 @@
 <main id="conteudo" tabindex="-1">
 <noscript><p class="aviso">O PokeSincero precisa de JavaScript para calcular as fichas.</p></noscript>
 
-<!-- DUELO -->
+<!-- VERSUS -->
 <section class="tela" id="t-duelo" aria-labelledby="h-duelo">
-  <h1 id="h-duelo" class="so-leitor">Duelo entre duas fichas</h1>
+  <h1 id="h-duelo" class="so-leitor">Versus entre duas ofertas do mercado</h1>
   <div class="ringue" id="ringue">
     <div class="canto a" id="cantoA"></div>
     <div class="placar" aria-live="polite">
@@ -44,18 +44,18 @@
   <div class="mesa">
     <div class="ficha a" id="fichaA"></div>
     <div class="centro">
-      <section class="painel" aria-labelledby="h-comp"><h2 id="h-comp" class="so-leitor">Comparação</h2><div id="barras"></div></section>
+      <section class="painel" aria-labelledby="h-comp"><div class="cab"><h2 id="h-comp">Força real</h2><div class="seg" role="group" aria-label="Level da comparação" id="base"><button type="button" data-l="igual">Mesmo level</button><button type="button" data-l="hoje">Level atual</button></div></div><div id="barras"></div></section>
       <section class="painel hex" aria-labelledby="h-hex">
         <div id="radar"></div>
-        <div><h2 id="h-hex">Leitura do duelo</h2><ul class="leitura" id="leitura"></ul></div>
+        <div><h2 id="h-hex">Vale o preço?</h2><ul class="leitura" id="leitura"></ul></div>
       </section>
     </div>
     <div class="ficha b" id="fichaB"></div>
   </div>
 
   <section class="painel" aria-labelledby="h-ref">
-    <div class="cab"><h2 id="h-ref">Onde cada um está na régua</h2>
-      <div class="seg" role="group" aria-label="Espécie da régua" id="refLado"><button type="button" data-l="A">Espécie do A</button><button type="button" data-l="B">Espécie do B</button></div></div>
+    <div class="cab"><h2 id="h-ref">Onde cada oferta está na régua</h2>
+      <div class="seg" role="group" aria-label="Forma da régua" id="refLado"><button type="button" data-l="A">Forma da A</button><button type="button" data-l="B">Forma da B</button></div></div>
     <p class="nota" id="refTexto"></p>
     <div class="regua" id="regua"></div>
     <div class="rola"><table class="tab" id="refs"></table></div>
@@ -64,9 +64,9 @@
 
 <!-- MELHORAR -->
 <section class="tela" id="t-melhorar" aria-labelledby="h-mel" hidden>
-  <div class="cab"><h1 id="h-mel">Quanto vale cada melhoria</h1>
-    <div class="seg" role="group" aria-label="Ficha analisada" id="melLado"><button type="button" data-l="A">Ficha A</button><button type="button" data-l="B">Ficha B</button></div></div>
-  <p class="nota">Do maior para o menor ganho. “Em levels” diz quantos levels você teria de subir para ganhar o mesmo Poder. O cálculo não inclui custo nem chance de sucesso.</p>
+  <div class="cab"><h1 id="h-mel">Quanto vale cada atributo</h1>
+    <div class="seg" role="group" aria-label="Ficha analisada" id="melLado"><button type="button" data-l="A">Oferta A</button><button type="button" data-l="B">Oferta B</button></div></div>
+  <p class="nota">Quanto o Poder mudaria se só aquele atributo fosse outro. A coluna de gemas aplica esse percentual ao custo da oferta: use para negociar ou para saber quanto pagar a mais por um anúncio melhor.</p>
   <div class="melhorar"><aside class="painel" id="melFicha"></aside><div class="painel"><ol class="ganhos" id="ganhos"></ol></div></div>
 </section>
 
@@ -86,12 +86,26 @@
   <button type="button" class="bt mais" id="mais">Mostrar mais 50</button>
 </section>
 
-<!-- BOX -->
-<section class="tela" id="t-box" aria-labelledby="h-box" hidden>
-  <div class="cab"><h1 id="h-box">Sua Box</h1><div class="acoes"><button type="button" class="bt" id="exportar">Exportar</button><button type="button" class="bt" id="importar">Importar</button><input type="file" id="arqBox" accept="application/json,.json" hidden></div></div>
-  <p class="nota">As fichas ficam salvas só neste navegador. Exporte para levar para outro aparelho.</p>
-  <div class="filtros painel" id="boxOrdem"><label>Ordenar por<select id="ordBox"><option value="igual">Poder no mesmo level</option><option value="hoje">Poder no level atual</option><option value="nota">Nota sincera</option></select></label></div>
-  <div class="box" id="box"></div>
+<!-- OFERTAS -->
+<section class="tela" id="t-ofertas" aria-labelledby="h-box" hidden>
+  <div class="cab"><h1 id="h-box">Ofertas do mercado</h1><div class="acoes"><button type="button" class="bt" id="exportar">Exportar</button><button type="button" class="bt" id="importar">Importar</button><input type="file" id="arqBox" accept="application/json,.json" hidden></div></div>
+  <form class="painel nova" id="novaOferta" autocomplete="off">
+    <label class="n-t">Ficha do anúncio<textarea name="texto" rows="2" required placeholder="Cole aqui o “Copiar p/ ChatGPT”"></textarea></label>
+    <label>Preço em gemas<input type="text" name="preco" inputmode="numeric" placeholder="5.000"></label>
+    <button class="bt cheio">Adicionar oferta</button>
+    <p class="msg ruim" id="avisoOferta" role="alert"></p>
+  </form>
+  <div class="vazio painel" id="semOfertas"><h2>Nenhuma oferta na lista</h2><p>Cole a ficha e o preço de cada anúncio que você está de olho. O site aponta o mais forte, o que mais rende por gema e os que dá para descartar.</p></div>
+  <div class="filtros painel" id="ajustes">
+    <label>Seu orçamento<input type="text" id="orc" inputmode="numeric" placeholder="Sem limite"></label>
+    <label>Mega Stone<input type="text" id="pedraN" inputmode="numeric"></label>
+    <label>Mega Shiny Stone<input type="text" id="pedraS" inputmode="numeric"></label>
+    <label>Ordenar por<select id="ordBox"><option value="poder">Poder</option><option value="mil">Poder por gema</option><option value="custo">Menor custo</option></select></label>
+    <div class="campo"><span>Comparar no</span><div class="seg" role="group" aria-label="Level da comparação" id="baseO"><button type="button" data-l="igual">Mesmo level</button><button type="button" data-l="hoje">Level atual</button></div></div>
+    <p class="nota">As pedras entram no custo de quem ainda não é Mega. Os valores iniciais são de 04/12/2026 (<a href="https://pokeidle.blog.br/preco-fragmentos-pokeidle/">PokeIdle Blog BR</a>): atualize pela Tabela de preços do jogo.</p>
+  </div>
+  <div id="painelOfertas"><div class="picks" id="picks"></div><div class="painel grafico" id="grafico"></div><div class="rola"><table class="tab rank" id="box"></table></div></div>
+  <p class="nota">As ofertas ficam salvas só neste navegador.</p>
 </section>
 
 <!-- FORMULAS -->
@@ -102,7 +116,9 @@
       <ul><li>e = 0,95 em HP e SPD; 0,80 nos demais.</li><li>Potência: P1 ×1,00 · P2 ×1,05 · P3 ×1,10 · P4 ×1,25 · P5 ×2,00.</li><li>Shiny ×3. Lendário, mítico e Ultra Beast ×4.</li><li>Pela fórmula, 1 ponto de IV equivale a 2 de refino no mesmo stat.</li></ul></article>
     <article class="painel"><h2>Nota do jogo</h2><p>Soma dos 6 stats sem level, em escala logarítmica entre a pior e a melhor versão da espécie. Lendários não têm essa nota.</p></article>
     <article class="painel sincera"><h2>Nota sincera</h2><code>(3 × Força + 2 × HP + DEF + SP.DEF) ÷ 7</code><p>Escala linear de 0 a 10, sem SPD e sem o ataque que a espécie não usa. Não muda com o level e é relativa à própria espécie: um 6 de Charizard não se compara com um 6 de Mewtwo.</p></article>
-    <article class="painel"><h2>Poder</h2><p>Os mesmos pesos da Nota sincera, aplicados aos stats absolutos no level da ficha. É a medida certa para comparar espécies diferentes.</p></article>
+    <article class="painel"><h2>Poder</h2><p>A Nota sincera em escala absoluta: 0 vira o Poder da pior versão daquela forma e 10, o da melhor. Dentro da mesma forma, a ordem é sempre a da nota. Entre formas diferentes, é o que permite comparar.</p></article>
+    <article class="painel"><h2>Custo total</h2><p>Preço do anúncio mais o gasto até a forma final. Se o anunciado ainda não é Mega, entra a Mega Stone, ou a Mega Shiny Stone se for shiny. Outros gastos, como pedras de evolução comuns e formas Primal, você informa em “Gasto extra”.</p></article>
+    <article class="painel"><h2>Qual comprar</h2><p>Mais forte e não mais caro: compra direta. Mais forte e mais caro: vence quem entrega mais Poder por gema. O preço de equilíbrio é o que igualaria os dois.</p></article>
   </div>
   <section class="painel" aria-labelledby="h-iv"><div class="cab"><h2 id="h-iv">Stats do IV 1 ao 32, sem level</h2><label class="linha">Versão<select id="ivV"></select></label></div>
   <p class="nota" id="ivTexto"></p><div class="rola alta" tabindex="0" role="region" aria-labelledby="h-iv"><table class="tab" id="ivs"></table></div></section>

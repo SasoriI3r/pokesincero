@@ -2,7 +2,7 @@
 const { test } = require('node:test'), assert = require('node:assert/strict');
 require('../js/dados.js'); require('../js/nucleo.js');
 const PS = globalThis.PS;
-const FICHA = { sp: 'Mega Charizard Y', alvo: 'Mega Charizard Y', p: 2, q: 1.726, sh: 1, iv: [31, 19, 28, 18, 32, 5], r: [8, 3, 6, 8, 6, 0], lv: 11986 };
+const FICHA = { sp: 'Mega Charizard Y', alvo: 'Mega Charizard Y', p: 2, q: 1.726, sh: 1, iv: [31, 19, 28, 18, 32, 5], r: [8, 3, 6, 8, 6, 0], lv: 11986, preco: 20000, extra: null };
 const texto = (q, lv, nota) => `- Espécie: Mega Charizard Y (#6)
 - Shiny: Sim
 - Potência: P2
@@ -46,8 +46,8 @@ test('lê o texto do jogo com ponto ou vírgula nos números', () => {
 });
 test('o level de empate é o primeiro em que o Poder alcança o do outro', () => {
   const b = { ...FICHA, ...PS.REFERENCIAS[5], lv: 11986 }, lv = PS.levelDeEmpate(FICHA, b), alvo = PS.avaliar(b).poder.geral;
-  assert.ok(PS.avaliar({ ...FICHA, lv: lv + 1 }).poder.geral >= alvo);
-  assert.ok(PS.avaliar({ ...FICHA, lv: lv - 2 }).poder.geral < alvo);
+  assert.ok(PS.avaliar({ ...FICHA, lv }).poder.geral >= alvo);
+  assert.ok(PS.avaliar({ ...FICHA, lv: lv - 1 }).poder.geral < alvo);
 });
 test('link do duelo preserva a ficha e recusa lixo', () => {
   assert.deepEqual(PS.deLink(PS.paraLink(FICHA)), FICHA);
@@ -58,4 +58,38 @@ test('link do duelo preserva a ficha e recusa lixo', () => {
 test('+2 de refino vale o mesmo que +1 de IV', () => {
   const iv = PS.statsBase('Mewtwo', { ...FICHA, iv: [11, 11, 11, 11, 11, 11], r: Array(6).fill(0) });
   assert.deepEqual(iv, PS.statsBase('Mewtwo', { ...FICHA, iv: Array(6).fill(10), r: Array(6).fill(2) }));
+});
+
+test('o Poder ordena como a Nota sincera dentro da mesma forma', () => {
+  let s = 11; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, n = (a, b) => a + Math.floor(R() * (b - a + 1));
+  for (const nome of PS.especies.keys()) {
+    const f = () => ({ sp: nome, alvo: nome, p: n(1, 5), q: n(800, 1800) / 1000, sh: n(0, 1), iv: Array.from({ length: 6 }, () => n(1, 32)), r: Array(6).fill(0), lv: 100 });
+    const a = PS.avaliar(f()), b = PS.avaliar(f());
+    if (Math.abs(a.sincera.geral - b.sincera.geral) > 1e-6) assert.equal(a.sincera.geral > b.sincera.geral, a.poder.geral > b.poder.geral, nome);
+  }
+});
+test('pré-evolução é sempre avaliada numa forma final', () => {
+  const f = PS.sanear({ ...FICHA, sp: 'Charmander', alvo: 'Charmander' });
+  assert.ok(PS.opcoes('Charmander').includes(f.alvo)); assert.match(f.alvo, /^Mega Charizard/);
+});
+test('o custo soma a Mega Stone certa só quando falta evoluir', () => {
+  const c = { ...FICHA, sp: 'Charmander', sh: 0, preco: 5000 }, p = { normal: 1180, shiny: 6500 };
+  assert.equal(PS.custo(c, p), 6180);
+  assert.equal(PS.custo({ ...c, sh: 1 }, p), 11500);
+  assert.equal(PS.custo({ ...c, extra: 0 }, p), 5000);
+  assert.equal(PS.custo(FICHA, p), 20000);
+  assert.equal(PS.custo({ ...c, preco: null }, p), null);
+});
+test('decisão de compra entre duas ofertas', () => {
+  const d = (pa, ca, pb, cb) => { const x = PS.decidir({ poder: pa, custo: ca }, { poder: pb, custo: cb }); return [x.tipo, x.escolha, x.justo]; };
+  assert.deepEqual(d(100, 10, 200, 10), ['domina', 1, undefined]);
+  assert.deepEqual(d(100, 10, 200, 15), ['compensa', 1, 20]);
+  assert.deepEqual(d(100, 10, 200, 40), ['troca', 0, 20]);
+  assert.deepEqual(d(100, null, 200, 40), ['forca', 1, undefined]);
+  assert.deepEqual(d(100, 10, 100, 8), ['barato', 1, undefined]);
+  assert.equal(d(100, 10, 100, 10)[0], 'empate');
+});
+test('ofertas superadas apontam quem é mais forte sem custar mais', () => {
+  const [a, b, c] = PS.analisarOfertas([{ poder: 100, custo: 50 }, { poder: 120, custo: 40 }, { poder: 200, custo: 300 }]);
+  assert.equal(a.superada, b); assert.equal(b.superada, null); assert.equal(c.superada, null);
 });

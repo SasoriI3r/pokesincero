@@ -1,12 +1,14 @@
 # PokeSincero
 
-Assistente de fã para o [pokeidle.io](https://pokeidle.io): compara duas fichas, mostra quanto vale cada melhoria e classifica as espécies.
+Ajuda a escolher o que comprar no Mercado da Comunidade do [pokeidle.io](https://pokeidle.io): força real, custo até a forma final e Poder por gema.
 
-- **Duelo**: cole o texto do botão “Copiar p/ ChatGPT” do jogo em cada lado (Ctrl+V). O link do duelo pode ser compartilhado.
-- **Melhorar**: ganho de Poder e de Nota sincera de cada melhoria, também convertido em levels.
-- **Ranking**: as 1.285 formas nas mesmas condições, com filtros.
-- **Box**: fichas salvas no navegador, com exportação e importação.
+- **Versus**: duas ofertas lado a lado. Cole o “Copiar p/ ChatGPT” (Ctrl+V), informe o preço e veja qual comprar e o preço de equilíbrio.
+- **Ofertas**: lista de anúncios com orçamento, gráfico de custo × Poder e aviso do que descartar.
+- **Atributos**: quanto cada atributo pesa, em Poder e em gemas.
+- **Ranking**: as 1.285 formas nas mesmas condições.
 - **Fórmulas**: como cada número é calculado.
+
+Pré-evoluções são sempre avaliadas na forma final. Se houver mais de uma, um pop-up pergunta qual.
 
 ## Estrutura
 
@@ -20,6 +22,6 @@ Site estático, sem etapa de build. Basta abrir o `index.html`.
 | `css/estilo.css` | Visual |
 | `tests/` | Testes das fórmulas: `node --test` |
 
-Quando o jogo mudar um stat base ou uma evolução, edite a linha da espécie em `js/dados.js`.
+O preço inicial das Mega Stones fica em `PEDRAS`, em `js/nucleo.js`. Quando o jogo mudar um stat base ou uma evolução, edite a linha da espécie em `js/dados.js`.
 
 Artes e tipos: [PokeAPI](https://pokeapi.co). Fonte: Barlow (SIL OFL, em `fonts/OFL.txt`). Projeto sem vínculo com o pokeidle.io, a Nintendo ou a The Pokémon Company.

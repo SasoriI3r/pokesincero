@@ -60,27 +60,31 @@
     const resistencia = (2 * v[0] + v[2] + v[4]) / 4;
     return { geral: (3 * forca + 4 * resistencia) / 7, forca, resistencia };
   };
-  function notaSincera(nome, st) {
+  const limites = nome => { // pior e melhor valor possível de cada stat, sem refino
     const e = especies.get(nome), k = e.lendario ? MULT_LENDARIO : 1;
-    return compor(nome, st.map((v, i) => {
-      const lo = Math.round(bruto(e.base[i], 1, 0, Q_MIN, i, k));
-      const hi = Math.round(bruto(e.base[i], IV_MAX, 0, Q_MAX, i, 6 * k));
-      return limitar(10 * (v - lo) / (hi - lo), 0, 10);
-    }));
+    return e.base.map((b, i) => [Math.round(bruto(b, 1, 0, Q_MIN, i, k)), Math.round(bruto(b, IV_MAX, 0, Q_MAX, i, 6 * k))]);
+  };
+  function notaSincera(nome, st) {
+    const l = limites(nome);
+    return compor(nome, st.map((v, i) => limitar(10 * (v - l[i][0]) / (l[i][1] - l[i][0]), 0, 10)));
   }
-  /* Poder: os mesmos pesos da nota sincera, em stats absolutos. Serve para comparar espécies diferentes. */
-  const poder = (nome, st) => compor(nome, st);
+  /* Poder: a Nota sincera em escala absoluta, no level 100. Dentro de uma forma, a ordem é sempre a mesma da nota;
+     entre formas diferentes, permite comparar. Sem o teto de 10, para o refino acima do máximo continuar contando. */
+  function poder(nome, st) {
+    const l = limites(nome), n = compor(nome, st.map((v, i) => (v - l[i][0]) / (l[i][1] - l[i][0]))).geral;
+    const min = compor(nome, l.map(x => x[0])).geral, max = compor(nome, l.map(x => x[1])).geral;
+    return min + n * (max - min);
+  }
 
   function avaliar(f) {
-    const nome = f.alvo || f.sp, base = statsBase(nome, f), lv = statsNoLevel(nome, f);
-    return { nome, base, lv, jogo: notaJogo(nome, base), sincera: notaSincera(nome, base), poder: poder(nome, lv),
+    const nome = f.alvo || f.sp, base = statsBase(nome, f), lv = statsNoLevel(nome, f), c = compor(nome, lv);
+    return { nome, base, lv, jogo: notaJogo(nome, base), sincera: notaSincera(nome, base),
+      poder: { geral: poder(nome, base) * f.lv / 100, forca: c.forca, resistencia: c.resistencia },
       soma: lv.reduce((a, b) => a + b, 0), ataque: indicesAtaque(nome) };
   }
-  /* level em que x alcança o Poder que y tem hoje (os stats são proporcionais ao level) */
-  function levelDeEmpate(x, y) {
-    const ref = f => compor(f.alvo || f.sp, statsNoLevel(f.alvo || f.sp, f, 1e6)).geral;
-    return Math.ceil(y.lv * ref(y) / ref(x));
-  }
+  const poder100 = f => poder(f.alvo || f.sp, statsBase(f.alvo || f.sp, f));
+  /* level em que x alcança o Poder que y tem hoje (o Poder é proporcional ao level) */
+  const levelDeEmpate = (x, y) => Math.ceil(y.lv * poder100(y) / poder100(x));
 
   /* ---------- evoluções ---------- */
   function opcoes(nome) {
@@ -92,8 +96,42 @@
     }))];
   }
   /* a nota é relativa a cada espécie, então a escolha entre evoluções usa o Poder */
-  const melhorAlvo = f => opcoes(f.sp).reduce((m, n) =>
-    avaliar({ ...f, alvo: n }).poder.geral > avaliar({ ...f, alvo: m }).poder.geral ? n : m);
+  const melhorAlvo = f => opcoes(f.sp).reduce((m, n) => (poder100({ ...f, alvo: n }) > poder100({ ...f, alvo: m }) ? n : m));
+
+  /* ---------- mercado ---------- */
+  /* Preços das pedras em gemas. Padrão: referência de 04/12/2026 do pokeidle.blog.br; o usuário pode mudar na tela Ofertas. */
+  const PEDRAS = { normal: 1180, shiny: 6500 };
+  /* gasto para o Pokémon anunciado chegar à forma avaliada; f.extra é o valor informado à mão */
+  function custoExtra(f, pedras = PEDRAS) {
+    if (f.extra != null) return f.extra;
+    return /^Mega /.test(f.alvo) && !/^Mega /.test(f.sp) ? (f.sh ? pedras.shiny : pedras.normal) : 0;
+  }
+  const custo = (f, pedras) => (f.preco == null ? null : f.preco + custoExtra(f, pedras));
+  const classe = f => (f.sh ? (f.p === 5 ? 'Shiny P5' : 'Shiny') : f.p === 5 ? 'P5' : 'Normal');
+
+  /* mede x e y ({ poder, custo }) e diz qual comprar */
+  function decidir(x, y) {
+    const igual = Math.abs(x.poder / y.poder - 1) < 5e-4, forte = igual ? null : x.poder > y.poder ? 0 : 1;
+    const o = [x, y], semPreco = x.custo == null || y.custo == null;
+    const vantagem = igual ? 0 : o[forte].poder / o[1 - forte].poder - 1;
+    if (semPreco) return { tipo: igual ? 'empate' : 'forca', escolha: forte, forte, vantagem };
+    if (igual) return x.custo === y.custo ? { tipo: 'empate', escolha: null, forte, vantagem } : { tipo: 'barato', escolha: x.custo < y.custo ? 0 : 1, forte, vantagem };
+    const s = o[forte], w = o[1 - forte];
+    if (s.custo <= w.custo) return { tipo: 'domina', escolha: forte, forte, vantagem };
+    const justo = Math.floor(w.custo * s.poder / w.poder); // custo em que o mais forte rende o mesmo por gema
+    return { tipo: s.custo <= justo ? 'compensa' : 'troca', escolha: s.custo <= justo ? forte : 1 - forte, forte, vantagem, justo };
+  }
+
+  /* marca as ofertas superadas: existe outra tão forte quanto, ou mais, que não custa mais */
+  function analisarOfertas(lista) {
+    const comPreco = lista.filter(x => x.custo != null);
+    for (const x of lista) {
+      x.porMil = x.custo ? x.poder / x.custo * 1000 : null;
+      x.superada = x.custo == null ? null : comPreco.filter(y => y !== x && y.poder >= x.poder && y.custo <= x.custo && (y.poder > x.poder || y.custo < x.custo))
+        .sort((a, b) => b.poder - a.poder)[0] || null;
+    }
+    return lista;
+  }
 
   /* ---------- fichas ---------- */
   const REFERENCIAS = [
@@ -104,21 +142,23 @@
   ].map(([nome, classe, p, q, iv, sh]) => ({ nome, classe, p, q, sh, iv: rep(iv), r: rep(0) }));
 
   const num = (v, a, b, d) => { v = parseFloat(v); return Number.isFinite(v) ? limitar(v, a, b) : d; };
+  const gemas = (v, min) => { const n = v === '' || v == null ? NaN : Math.round(Number(v)); return Number.isFinite(n) && n >= min ? Math.min(n, 1e9) : null; };
   /* valida qualquer ficha vinda de fora: link, arquivo ou armazenamento local */
   function sanear(x) {
     if (!x || typeof x !== 'object') return null;
     const sp = acharEspecie(x.sp); if (!sp) return null;
     const seis = (l, a, b) => rep(0).map((_, i) => Math.round(num(Array.isArray(l) ? l[i] : a, a, b, a)));
     const f = { sp, p: Math.round(num(x.p, 1, 5, 1)), q: num(x.q, Q_MIN, Q_MAX, 1), sh: x.sh && x.sh !== '0' ? 1 : 0,
-      iv: seis(x.iv, 1, IV_MAX), r: seis(x.r, 0, REFINO_MAX), lv: Math.round(num(x.lv, 1, LEVEL_MAX, 1)) };
+      iv: seis(x.iv, 1, IV_MAX), r: seis(x.r, 0, REFINO_MAX), lv: Math.round(num(x.lv, 1, LEVEL_MAX, 1)),
+      preco: gemas(x.preco, 1), extra: gemas(x.extra, 0) };
     const alvo = acharEspecie(x.alvo);
-    f.alvo = alvo && (alvo === sp || opcoes(sp).includes(alvo)) ? alvo : melhorAlvo(f);
+    f.alvo = alvo && opcoes(sp).includes(alvo) ? alvo : melhorAlvo(f);
     return f;
   }
-  const paraLink = f => [f.sp, f.alvo, f.p, f.q, f.sh, f.iv.join('.'), f.r.join('.'), f.lv].join('_');
+  const paraLink = f => [f.sp, f.alvo, f.p, f.q, f.sh, f.iv.join('.'), f.r.join('.'), f.lv, f.preco ?? '', f.extra ?? ''].join('_');
   function deLink(t) {
-    const [sp, alvo, p, q, sh, iv, r, lv] = String(t || '').split('_');
-    return sanear({ sp, alvo, p, q, sh, iv: (iv || '').split('.'), r: (r || '').split('.'), lv });
+    const [sp, alvo, p, q, sh, iv, r, lv, preco, extra] = String(t || '').split('_');
+    return sanear({ sp, alvo, p, q, sh, iv: (iv || '').split('.'), r: (r || '').split('.'), lv, preco, extra });
   }
 
   /* Lê o texto do botão "Copiar p/ ChatGPT" do jogo (pt, en, es). */
@@ -153,9 +193,9 @@
       lista.push({ nome, de, para, nota: nova.sincera.geral, dNota: nova.sincera.geral - hoje.sincera.geral, ganho: g, levels: Math.round(f.lv * g) });
     };
     const q3 = q => q.toFixed(3).replace('.', ',');
-    if (!f.sh) por('Virar shiny', 'Normal', 'Shiny', { sh: 1 });
-    if (f.p < 5) por('Potência P' + (f.p + 1), 'P' + f.p, 'P' + (f.p + 1), { p: f.p + 1 });
-    if (f.p < 4) por('Potência P5', 'P' + f.p, 'P5', { p: 5 });
+    if (!f.sh) por('Se fosse shiny', 'Normal', 'Shiny', { sh: 1 });
+    if (f.p < 5) por('Se fosse P' + (f.p + 1), 'P' + f.p, 'P' + (f.p + 1), { p: f.p + 1 });
+    if (f.p < 4) por('Se fosse P5', 'P' + f.p, 'P5', { p: 5 });
     if (f.q < Q_MAX) por('Qualidade no máximo', q3(f.q), q3(Q_MAX), { q: Q_MAX });
     if (f.iv.some(v => v < IV_MAX)) por('Todos os IVs em 32', f.iv.reduce((a, b) => a + b) + '/192', '192/192', { iv: rep(IV_MAX) });
     for (const i of usados) {
@@ -166,6 +206,6 @@
   }
 
   globalThis.PS = { STATS, Q_MIN, Q_MAX, IV_MAX, LEVEL_MAX, REFINO_MAX, REFERENCIAS, especies, acharEspecie, norm, limitar, num,
-    statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, melhorAlvo, sanear, paraLink, deLink,
+    PEDRAS, custoExtra, custo, classe, decidir, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, melhorAlvo, sanear, paraLink, deLink,
     lerTexto, melhorias, evolucoes };
 })();
