@@ -122,13 +122,14 @@
     ...STATS.map((n, i) => ['s' + i, n, '']), ['soma', 'Soma', '']];
   $('barras').innerHTML = LINHAS.map(([id, n, cl]) => `<div class="lin ${cl}" id="l-${id}"><b class="v a"></b><div class="barra a"><i></i></div><p>${n}<small></small></p><div class="barra b"><i></i></div><b class="v b"></b></div>`).join('');
 
+  const semMega = (sp, n) => !especies.get(n).mega && PS.opcoes(n)[0] !== n; // última evolução de quem ainda teria Mega
   let topoLv = LEVEL_TOPO; // o controle de level estica quando alguém digita um level maior
   function preencher(k) {
     const f = F[k], fm = $('form' + k), e = fm.elements, foco = document.activeElement;
     const por = (el, v) => { if (el !== foco) el.value = v; };
     por(e.sp, f.sp);
-    const l = PS.opcoes(f.sp);
-    e.alvo.innerHTML = l.map(n => `<option>${esc(n)}</option>`).join(''); e.alvo.value = f.alvo;
+    const l = PS.destinos(f.sp);
+    e.alvo.innerHTML = l.map(n => `<option value="${esc(n)}">${esc(n)}${semMega(f.sp, n) ? ' (sem Mega)' : ''}</option>`).join(''); e.alvo.value = f.alvo;
     $('alvoL' + k).hidden = l.length < 2;
     e.p.value = f.p; e.sh.checked = !!f.sh;
     por(e.q, f.q.toFixed(3)); e.qr.value = f.q; por(e.lv, f.lv); { const t = Math.log10(topoLv = Math.max(LEVEL_TOPO, topoLv, f.lv)); e.lvr.value = Math.round(1000 * Math.log10(f.lv) / t); }
@@ -156,9 +157,9 @@
       const pedras = PS.itensDoBuild(f, conf).filter(x => x.grupo === 'evo' || x.grupo === 'mega'), ouro = pedras.reduce((t, x) => t + x.total, 0), chE = [ch, f.sp, ouro].join();
       if (el.dataset.ch !== chE) {
         el.dataset.ch = chE; el.classList.toggle('evolui', f.sp !== n); $('canto' + k).style.setProperty('--t', `var(--t-${especies.get(n).tipos[0]})`);
-        el.innerHTML = arte(n, f.sh, 320) + (f.sp === n ? '' : `<div class="evo" title="${esc(f.sp)} evolui para ${esc(n)}${pedras.length ? ': ' + pedras.map(x => (x.qtd > 1 ? x.qtd + '× ' : '') + x.nome).join(' + ') : ''}">${arte(f.sp, f.sh, 120)}<svg viewBox="0 0 100 60" aria-hidden="true"><path d="M4 50C34 52 62 44 80 18"/><path d="M62 21 82 14 88 35"/></svg><p>${ouro ? `<b>${int(ouro)}</b> gemas` : 'Sem pedra'}<small>para evoluir</small></p></div>`);
+        el.innerHTML = arte(n, f.sh, 320) + (f.sp === n ? '' : `<div class="evo" title="${esc(f.sp)} evolui para ${esc(n)}${pedras.length ? ': ' + pedras.map(x => (x.qtd > 1 ? x.qtd + '× ' : '') + x.nome).join(' + ') : ''}">${arte(f.sp, f.sh, 120)}<svg viewBox="0 0 100 60" aria-hidden="true"><path d="M4 50C34 52 62 44 80 18"/><path d="M62 21 82 14 88 35"/></svg><p>${ouro ? `<b>${int(ouro)}</b> gemas` : semMega(f.sp, n) ? 'Sem Mega Stone' : 'Só a pedra comum'}<small>para evoluir</small></p></div>`);
       }
-      $('evo' + k).hidden = PS.opcoes(f.sp).length < 2;
+      $('evo' + k).hidden = PS.destinos(f.sp).length < 2;
       $('canto' + k).classList.toggle('ativo', ativo === k);
     }
 
@@ -399,11 +400,11 @@
   function escolherLado(k, inicio) { escolher(F[k], n => { F[k].alvo = n; preencher(k); mudou(k); }, inicio); }
   /* toda pré-evolução é avaliada na forma final; havendo mais de uma, o pop-up pergunta qual */
   function escolher(f, pronto, inicio) {
-    const o = PS.opcoes(f.sp), d = $('dlg');
+    const o = PS.destinos(f.sp), d = $('dlg');
     if (o.length < 2) return;
     const l = o.map(n => ({ n, r: PS.avaliar({ ...f, alvo: n, lv: 100 }), v: PS.precoJusto({ ...f, alvo: n }, conf), x: PS.itensDoBuild({ ...f, alvo: n }, conf).filter(i => i.grupo === 'mega').reduce((t, i) => t + i.total, 0) })).sort((x, y) => y.r.poder.geral - x.r.poder.geral);
     d.innerHTML = `<form method="dialog"><div class="cab"><h2 id="dlgT">Qual forma final para ${esc(f.sp)}?</h2><button class="bt" value="">${inicio ? 'Manter ' + esc(f.alvo) : 'Fechar'}</button></div><div class="ops">${l.map(({ n, r, x, v }, i) =>
-      `<button value="${esc(n)}" ${n === f.alvo ? 'aria-current="true"' : ''}>${arte(n, f.sh, 120)}<b>${esc(n)}</b><span>${notaTag(r)}</span><span>Compra ${redondo(v.compra)} · Venda ${redondo(v.venda)}</span>${x ? `<span>+ ${int(x)} gemas da pedra</span>` : ''}</button>`).join('')}</div></form>`;
+      `<button value="${esc(n)}" ${n === f.alvo ? 'aria-current="true"' : ''}>${arte(n, f.sh, 120)}<b>${esc(n)}</b><span>${notaTag(r)}</span><span>Força ${tagAtq(PS.forca100({ ...f, alvo: n }))}</span><span>Compra ${redondo(v.compra)} · Venda ${redondo(v.venda)}</span>${x ? `<span>+ ${int(x)} gemas da pedra</span>` : semMega(f.sp, n) ? '<span class="sem">Sem Mega: não gasta a pedra</span>' : ''}</button>`).join('')}</div>${l.some(i => semMega(f.sp, i.n)) ? '<p class="nota">Compra e Venda não mudam sem a Mega: o mercado já cobra pelo que o Pokémon pode virar. O que muda é a Força, o Poder e a Nota sincera.</p>' : ''}</form>`;
     d.returnValue = '';
     d.onclose = () => { if (d.returnValue) { f.alvo = d.returnValue; lembrar(f); pronto(d.returnValue); } };
     d.showModal();
@@ -461,7 +462,7 @@
     const b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.o) { ordem = /^\d$/.test(b.dataset.o) ? +b.dataset.o : b.dataset.o; ranking(); $('rank').querySelector(`[data-o="${ordem}"]`).focus(); return; }
     const k = b.dataset.l, c = F[fl.cond.value] || REFERENCIAS[fl.cond.value], n = b.dataset.n;
-    F[k] = { preco: null, extra: null, sp: n, alvo: PS.opcoes(n)[0], p: c.p, q: c.q, sh: c.sh, iv: [...c.iv], r: [...c.r], lv: Math.round(PS.num(fl.lv.value, 1, LEVEL_MAX, 100)) };
+    F[k] = { preco: null, extra: null, sp: n, alvo: PS.destinos(n).includes(n) ? n : PS.opcoes(n)[0], p: c.p, q: c.q, sh: c.sh, iv: [...c.iv], r: [...c.r], lv: Math.round(PS.num(fl.lv.value, 1, LEVEL_MAX, 100)) };
     preencher(k); msg(k, ''); mudou(k); toast(`${n} é a oferta ${k} no Versus.`);
   };
 
@@ -482,7 +483,7 @@
     const c = guardar({ ...o, sp, alvo: formaDe[sp], preco: gemas(e.preco.value), moeda: e.moeda.value, lv: o.lv || 1 });
     if (!c) return;
     e.texto.value = e.preco.value = ''; ofertas();
-    if (PS.opcoes(sp).length > 1) escolher(c, () => { salvarBox(); ofertas(); }, true); else e.texto.focus();
+    if (PS.destinos(sp).length > 1) escolher(c, () => { salvarBox(); ofertas(); }, true); else e.texto.focus();
   });
   function ofertas() {
     const vazio = !box.length; 

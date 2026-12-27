@@ -147,7 +147,11 @@
   const levelDeEmpate = (x, y) => Math.ceil(y.lv * poder100(y) / poder100(x));
 
   /* ---------- evoluções ---------- */
-  function opcoes(nome) {
+  /* formas que o usuário pode escolher: as Megas e também a última evolução, para quem não vai gastar com a pedra */
+  const destinos = nome => (especies.get(nome).mega ? [nome] : [...new Set([...opcoes(nome), ...(evolucoes[nome] || [nome])])]);
+  const guardadas = new Map(); // varre a lista de espécies uma vez por nome
+  function opcoes(nome) { let l = guardadas.get(nome); if (!l) guardadas.set(nome, (l = calcularOpcoes(nome))); return l; }
+  function calcularOpcoes(nome) {
     if (especies.get(nome).mega) return [nome];
     const finais = evolucoes[nome] || [nome];
     return [...new Set(finais.flatMap(x => {
@@ -183,6 +187,8 @@
      compra = pague até isso; venda = dá para pedir isso; de e ate = o que os anúncios parecidos pedem.
      conhecida: a forma aparece bastante no mercado. Normal, Shiny P5 e lendário raro têm poucos anúncios: saem da mesma curva, como estimativa. */
   function precoJusto(f, conf) {
+    /* o anúncio custa o mesmo para quem vai ou não fazer a Mega: o preço sai sempre da forma mais forte que ele pode ter */
+    if (f.alvo && !especies.get(f.alvo).mega && opcoes(f.alvo)[0] !== f.alvo) f = { ...f, alvo: melhorAlvo({ ...f, sp: f.alvo }) };
     const nome = f.alvo || f.sp, fama = MERCADO.formas[nome], lv = Math.max(1, f.lv), cubo = (lv / 1000) ** 3;
     const forca = Math.exp(MERCADO.a + MERCADO.poder * Math.log(poder100(f)) + (f.sh ? MERCADO.shiny : 0)) * (fama || 1), level = precoLevel(lv, conf), pede = forca + MERCADO.nivel * cubo;
     return { compra: forca * (conf?.compra ?? MERCADO.compra) + level, venda: forca * (conf?.venda ?? MERCADO.venda) + level, level, forca, pede, de: pede * MERCADO.faixa[0], ate: pede * MERCADO.faixa[1], conhecida: Boolean(fama) && Boolean(f.sh) !== (f.p === 5) };
@@ -226,7 +232,7 @@
       iv: seis(x.iv, 1, IV_MAX), r: seis(x.r, 0, REFINO_MAX), lv: Math.round(num(x.lv, 1, LEVEL_MAX, 1)),
       preco: gemas(x.preco, 1), moeda: x.moeda === 'c' ? 'c' : 'g', extra: gemas(x.extra, 0), aoe: x.aoe && x.aoe !== '0' ? 1 : 0, zm: x.zm && x.zm !== '0' ? 1 : 0 };
     const alvo = acharEspecie(x.alvo);
-    f.alvo = alvo && opcoes(sp).includes(alvo) ? alvo : melhorAlvo(f);
+    f.alvo = alvo && destinos(sp).includes(alvo) ? alvo : melhorAlvo(f);
     return f;
   }
   const paraLink = f => [f.sp, f.alvo, f.p, f.q, f.sh, f.iv.join('.'), f.r.join('.'), f.lv, f.preco ?? '', f.extra ?? '', f.moeda === 'c' ? 'c' : '', f.aoe ? 1 : '', f.zm ? 1 : ''].join('_');
@@ -281,6 +287,6 @@
   }
 
   globalThis.PS = { STATS, LEVEL_TOPO, Q_MIN, Q_MAX, IV_MAX, LEVEL_MAX, REFINO_MAX, REFERENCIAS, especies, acharEspecie, norm, limitar, num,
-    ITENS, itensDoBuild, custoBuild, emGemas, precoItem, precoLevel, precoJusto, julgarPreco, liquido, NIVEIS, forca100, luta, CATEGORIAS, categoria, notaCategoria, regua, topo, card, levelPvp, poderDeLuta, classe, MERCADO, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, melhorAlvo, sanear, paraLink, deLink,
+    ITENS, itensDoBuild, custoBuild, emGemas, precoItem, precoLevel, precoJusto, julgarPreco, liquido, NIVEIS, forca100, luta, CATEGORIAS, categoria, notaCategoria, regua, topo, card, levelPvp, poderDeLuta, classe, MERCADO, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, destinos, melhorAlvo, sanear, paraLink, deLink,
     lerTexto, melhorias, evolucoes };
 })();

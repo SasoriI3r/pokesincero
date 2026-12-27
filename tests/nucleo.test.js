@@ -161,3 +161,12 @@ test('Força é a média dos ataques usados; números de luta batem com o card d
   const e = PS.especies.get('Abomasnow').ataque; assert.equal(PS.forca100(f), Math.round(e === 'AS' ? (s[1] + s[3]) / 2 : e === 'A' ? s[1] : s[3]));
   assert.deepEqual([l.hp, l.pve, l.pvp], [c.hpCombate, c.pve, c.pvp]); assert.ok(PS.luta({ ...f, zm: 1 }).pve > 4 * l.pve);
 });
+test('a última evolução também pode ser escolhida, sem mudar o preço do anúncio', () => {
+  assert.deepEqual([...PS.destinos('Charmander')].sort(), ['Charizard', 'Mega Charizard X', 'Mega Charizard Y']); assert.deepEqual(PS.destinos('Charizard').at(-1), 'Charizard');
+  assert.deepEqual(PS.destinos('Mega Charizard Y'), ['Mega Charizard Y']); assert.deepEqual(PS.destinos('Dratini').at(-1), 'Dragonite');
+  for (const n of PS.especies.keys()) { const d = PS.destinos(n); assert.equal(new Set(d).size, d.length); assert.ok(d.length >= 1); }
+  const f = PS.sanear({ ...FICHA, sp: 'Charmander', alvo: 'Charizard', p: 5, sh: 0 }), m = { ...f, alvo: PS.melhorAlvo(f) }; assert.equal(f.alvo, 'Charizard');
+  assert.deepEqual(PS.precoJusto(f), PS.precoJusto(m)); assert.ok(PS.forca100(f) < PS.forca100(m)); assert.equal(PS.deLink(PS.paraLink(f)).alvo, 'Charizard');
+  const k = x => PS.itensDoBuild(x, { build: { evo: 1, mega: 1 } }).map(i => i.k); assert.ok(!k(f).includes('mega')); assert.ok(k(m).includes('mega')); assert.deepEqual(k({ ...f, sh: 1 }).slice(0, 1), ['shinyStone']);
+  assert.match(PS.sanear({ ...FICHA, sp: 'Charmander', alvo: '' }).alvo, /^Mega /); // sem escolha, continua sugerindo a mais forte
+});

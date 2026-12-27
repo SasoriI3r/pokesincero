@@ -9,7 +9,7 @@ Ajuda a escolher o que comprar no Mercado da Comunidade do [pokeidle.io](https:/
 - **Ofertas**: lista de anúncios com orçamento, gráfico e aviso do que descartar.
 - **Atributos**, **Ranking** e **Fórmulas**: quanto cada atributo soma, as 1.285 formas e como cada número é calculado.
 
-Pré-evoluções são sempre avaliadas na forma final. Se houver mais de uma, um pop-up pergunta qual.
+Pré-evoluções são sempre avaliadas na forma final. Se houver mais de uma, um pop-up pergunta qual: cada Mega ou a última evolução sem Mega.
 
 ## Estrutura
 
