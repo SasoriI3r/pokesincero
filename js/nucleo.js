@@ -138,6 +138,10 @@
       poder: { geral: poder(nome, base) * f.lv / 100, forca: c.forca, resistencia: c.resistencia },
       soma: lv.reduce((a, b) => a + b, 0), ataque: indicesAtaque(nome) };
   }
+  /* Força: média dos ataques que a forma usa, sem level (como a Calculadora do jogo mostra) */
+  const forca100 = f => { const n = f.alvo || f.sp, s = statsBase(n, f), at = indicesAtaque(n); return Math.round(at.reduce((t, i) => t + s[i], 0) / at.length); };
+  /* números de luta da forma final no level atual; o Z-Move entra se o Pokémon já tem */
+  const luta = f => { const n = f.alvo || f.sp; return { hp: Math.max(24, 12 * statsNoLevel(n, f)[0]), pve: poderDeLuta(n, f, f.lv, f.zm ? 2800 : 600), pvp: poderDeLuta(n, f, Math.round(levelPvp(f.lv)), f.zm ? 1800 : 600) }; };
   const poder100 = f => poder(f.alvo || f.sp, statsBase(f.alvo || f.sp, f));
   /* level em que x alcança o Poder que y tem hoje (o Poder é proporcional ao level) */
   const levelDeEmpate = (x, y) => Math.ceil(y.lv * poder100(y) / poder100(x));
@@ -158,49 +162,39 @@
   /* Itens que faltam para o Pokémon ficar pronto. conf: { itens: { chave: preço }, build: { evo, mega, aoe, zm } } */
   const ITENS = globalThis.PS_ITENS, DUAS = new Set(globalThis.PS_DUAS_EVOLUCOES);
   const precoItem = (k, conf) => conf?.itens?.[k] ?? ITENS.itens[k].preco;
+  /* quanto o level vale, em gemas: segue a XP total do jogo, que cresce ao cubo */
+  const precoLevel = (lv, conf) => (conf?.level ?? ITENS.level) * (lv / 1000) ** 3;
   function itensDoBuild(f, conf) {
     const l = [], por = (grupo, k, qtd) => l.push({ grupo, k, nome: ITENS.itens[k].nome, qtd, total: qtd * precoItem(k, conf), conta: Boolean(conf?.build?.[grupo]) });
     if (f.sh && evolucoes[f.sp]) por('evo', 'shinyStone', DUAS.has(f.sp) ? 2 : 1); // shiny só evolui com Shiny Stone, uma por evolução
     if (/^Mega /.test(f.alvo) && !/^Mega /.test(f.sp)) por('mega', f.sh ? 'megaShiny' : 'mega', 1);
     if (!f.aoe) por('aoe', 'aoe', 1);
     if (!f.zm) por('zm', 'zm', 1);
+    const alvo = conf?.alvoLv || 0; if (alvo > f.lv) l.push({ grupo: 'lv', k: 'level', nome: 'Level até ' + alvo.toLocaleString('pt-BR'), qtd: 1, total: Math.round(precoLevel(alvo, conf) - precoLevel(f.lv, conf)), conta: Boolean(conf?.build?.lv) });
     return l;
   }
   const custoBuild = (f, conf) => itensDoBuild(f, conf).reduce((t, x) => t + (x.conta ? x.total : 0), 0) + (f.extra || 0);
   const emGemas = (f, conf) => (f.preco == null ? null : f.moeda === 'c' ? f.preco / (conf?.coins || ITENS.coinsPorGema) : f.preco);
-  const custo = (f, conf) => { const p = emGemas(f, conf); return p == null ? null : p + custoBuild(f, conf); };
   const classe = f => CATEGORIAS[categoria(f)].nome;
 
-  /* O preço não cresce em linha reta: cresce com a 5ª potência da força (ver mercado.js). 10% mais forte vale uns 60% mais.
-     Por isso o valor de uma oferta é a força nessa escala, e não "Poder por gema", que sempre favoreceria os fracos. */
+  /* O preço não cresce em linha reta: cresce com a 5ª potência da força (10% mais forte vale uns 60% mais) e com o cubo do level. */
   const MERCADO = globalThis.PS_MERCADO;
-  /* por quanto vende, em gemas, a força deste Pokémon no level dele: a mesma régua para Normal, P5, Shiny e Shiny P5 */
-  const vale = f => MERCADO.venda * Math.exp(MERCADO.a + MERCADO.poder * Math.log(poder100(f)) + MERCADO.level * Math.log(Math.max(1, f.lv)));
-  /* NOTA SINCERA: vale a pena? 5,0 é preço justo; 8,0, vale 4 vezes o que custa; 9,0, 9 vezes.
-     O build conta como valor só até o que o próprio Pokémon vale: item caro em Pokémon fraco é dinheiro perdido. */
-  function notaSinceraDe(f, conf) {
-    const c = custo(f, conf); if (c == null) return null;
-    const v = vale(f), b = custoBuild(f, conf), r = (v + Math.min(b, v)) / Math.max(1, c);
-    return { nota: 10 * r / (1 + r), vale: v, custo: c, build: b, razao: r };
+  /* preço justo, em gemas, sem contar item nenhum:
+     compra = pague até isso; venda = dá para pedir isso; de e ate = o que os anúncios parecidos pedem.
+     conhecida: a forma aparece bastante no mercado. Normal, Shiny P5 e lendário raro têm poucos anúncios: saem da mesma curva, como estimativa. */
+  function precoJusto(f, conf) {
+    const nome = f.alvo || f.sp, fama = MERCADO.formas[nome], lv = Math.max(1, f.lv), cubo = (lv / 1000) ** 3;
+    const forca = Math.exp(MERCADO.a + MERCADO.poder * Math.log(poder100(f)) + (f.sh ? MERCADO.shiny : 0)) * (fama || 1), level = precoLevel(lv, conf), pede = forca + MERCADO.nivel * cubo;
+    return { compra: forca * (conf?.compra ?? MERCADO.compra) + level, venda: forca * (conf?.venda ?? MERCADO.venda) + level, level, forca, pede, de: pede * MERCADO.faixa[0], ate: pede * MERCADO.faixa[1], conhecida: Boolean(fama) && Boolean(f.sh) !== (f.p === 5) };
   }
-  /* preço máximo, em gemas, para a oferta f chegar na razão pedida */
-  const precoParaRazao = (f, conf, razao) => { const v = vale(f), b = custoBuild(f, conf); return Math.floor((v + Math.min(b, v)) / razao - b); };
-  /* quanto o mercado costuma pedir: { valor, de, ate }, ou null quando não há dados (Normal, lendários raros) */
-  function precoDeMercado(f) {
-    const nome = f.alvo || f.sp, fator = MERCADO.formas[nome];
-    if (!(f.sh || f.p === 5) || (especies.get(nome).lendario && !fator)) return null;
-    const v = Math.exp(MERCADO.a + MERCADO.poder * Math.log(poder100(f)) + MERCADO.level * Math.log(Math.max(1, f.lv)) + (f.sh ? MERCADO.shiny : 0)) * (fator || 1);
-    return { valor: v, de: v * MERCADO.faixa[0], ate: v * MERCADO.faixa[1], conhecida: Boolean(fator) };
-  }
-
-  /* qual das duas comprar: a de maior Nota sincera; sem os dois preços, a que vale mais */
-  function decidir(x, y, conf) {
-    const n = [notaSinceraDe(x, conf), notaSinceraDe(y, conf)], v = [vale(x), vale(y)], fs = [x, y];
-    const maior = Math.abs(v[0] / v[1] - 1) < 5e-3 ? null : v[0] > v[1] ? 0 : 1;
-    if (!n[0] || !n[1]) return { tipo: maior == null ? 'empate' : 'valor', escolha: maior, notas: n, vale: v };
-    if (Math.abs(n[0].nota - n[1].nota) < 0.05) return { tipo: 'empate', escolha: null, notas: n, vale: v };
-    const e = n[0].nota > n[1].nota ? 0 : 1, o = 1 - e;
-    return { tipo: n[e].nota < 5 ? 'menos-ruim' : 'compra', escolha: e, notas: n, vale: v, empata: precoParaRazao(fs[o], conf, n[e].razao) };
+  /* comissão do jogo na venda de Pokémon em gemas, por faixas */
+  const liquido = v => v - Math.ceil(Math.min(v, 500) * 0.13 + Math.min(Math.max(v - 500, 0), 4500) * 0.1 + Math.max(v - 5000, 0) * 0.075);
+  const NIVEIS = ['Sem base', 'Caro', 'Justo', '', 'Vale conferir', 'Compre', 'Imperdível'];
+  /* mesma escada no site e na extensão. ganho = lucro ÷ preço, vendendo pelo preço justo de venda e já sem a comissão */
+  function julgarPreco(preco, compra, venda, livre = liquido(venda), minimo = 100) {
+    const lucro = Math.floor(livre - preco), ganho = livre / preco - 1;
+    const nivel = ganho >= 10 && lucro >= minimo ? 6 : ganho >= 2 && lucro >= minimo ? 5 : preco <= compra ? 4 : preco <= venda ? 2 : 1;
+    return { nivel, rotulo: NIVEIS[nivel], lucro, ganho };
   }
 
   /* marca as ofertas superadas: existe outra tão forte quanto, ou mais, que não custa mais */
@@ -270,8 +264,8 @@
   function melhorias(f) {
     const hoje = avaliar(f), usados = [0, ...hoje.ataque, 2, 4], lista = [];
     const por = (nome, de, para, muda) => {
-      const nova = avaliar({ ...f, ...muda }), g = nova.poder.geral / hoje.poder.geral - 1;
-      lista.push({ nome, de, para, valor: Math.pow(1 + g, MERCADO.poder) - 1, nota: nova.cat.nota, cat: nova.cat.cat, ganho: g, levels: Math.round(f.lv * g) });
+      const nova = avaliar({ ...f, ...muda }), g = nova.poder.geral / hoje.poder.geral - 1, pj = precoJusto({ ...f, ...muda }).venda - precoJusto(f).venda;
+      lista.push({ nome, de, para, gemas: pj, nota: nova.cat.nota, cat: nova.cat.cat, ganho: g, levels: Math.round(f.lv * g) });
     };
     const q3 = q => q.toFixed(3).replace('.', ',');
     if (!f.sh) por('Se fosse shiny', 'Normal', 'Shiny', { sh: 1 });
@@ -287,6 +281,6 @@
   }
 
   globalThis.PS = { STATS, LEVEL_TOPO, Q_MIN, Q_MAX, IV_MAX, LEVEL_MAX, REFINO_MAX, REFERENCIAS, especies, acharEspecie, norm, limitar, num,
-    ITENS, itensDoBuild, custoBuild, emGemas, precoItem, vale, notaSinceraDe, precoParaRazao, CATEGORIAS, categoria, notaCategoria, regua, topo, card, levelPvp, poderDeLuta, custo, classe, precoDeMercado, MERCADO, decidir, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, melhorAlvo, sanear, paraLink, deLink,
+    ITENS, itensDoBuild, custoBuild, emGemas, precoItem, precoLevel, precoJusto, julgarPreco, liquido, NIVEIS, forca100, luta, CATEGORIAS, categoria, notaCategoria, regua, topo, card, levelPvp, poderDeLuta, classe, MERCADO, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, melhorAlvo, sanear, paraLink, deLink,
     lerTexto, melhorias, evolucoes };
 })();

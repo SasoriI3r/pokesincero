@@ -130,24 +130,34 @@ test('build: cada item entra só quando falta, e os liga/desliga são independen
   const n = (f, c) => PS.itensDoBuild(f, c || FULL).map(x => x.k + x.qtd).join(), c = { ...FICHA, sp: 'Charmander', sh: 0, r: Array(6).fill(0), preco: 5000 };
   assert.equal(n(c), 'mega1,aoe1,zm1'); assert.equal(n({ ...c, sh: 1 }), 'shinyStone2,megaShiny1,aoe1,zm1');
   assert.equal(n({ ...c, sp: 'Charizard', sh: 1, aoe: 1, zm: 1 }), 'megaShiny1'); assert.equal(n({ ...FICHA, aoe: 1, zm: 1 }), '');
-  assert.equal(PS.custo(c, SEM), 5000); assert.equal(PS.custo(c, FULL), 5000 + 1180 + 5740 + 330); assert.equal(PS.custo(c, { build: { mega: 1 }, itens: { mega: 900 } }), 5900);
-});
-test('coins viram gemas pela cotação', () => {
-  assert.equal(PS.custo({ ...FICHA, preco: 8e9, moeda: 'c' }, SEM), 1000); assert.equal(PS.custo({ ...FICHA, preco: 8e9, moeda: 'c' }, { build: {}, coins: 4e6 }), 2000);
-});
-test('Nota sincera: 5,0 no preço justo, na mesma régua para qualquer categoria', () => {
-  for (const [p, sh] of [[2, 0], [5, 0], [3, 1], [5, 1]]) { const f = { ...FICHA, p, sh }, v = PS.vale(f); assert.ok(Math.abs(PS.notaSinceraDe({ ...f, preco: v }, SEM).nota - 5) < 1e-6); assert.ok(Math.abs(PS.notaSinceraDe({ ...f, preco: v / 4 }, SEM).nota - 8) < 1e-6); assert.ok(PS.notaSinceraDe({ ...f, preco: v * 4 }, SEM).nota < 2.01); }
-});
-test('Full Build vira o jogo a favor do mais forte quando o item custa mais que o fraco', () => {
-  const b = { ...FICHA, sp: 'Rampardos', alvo: 'Rampardos', r: Array(6).fill(0), lv: 500, q: 1.3, iv: Array(6).fill(20) };
-  const fraco = { ...b, p: 3, sh: 0 }, forte = { ...b, p: 5, sh: 0 }; fraco.preco = Math.max(1, Math.round(PS.vale(fraco) / 6)); forte.preco = Math.round(PS.vale(forte) / 2);
-  assert.equal(PS.decidir(fraco, forte, SEM).escolha, 0); assert.equal(PS.decidir(fraco, forte, FULL).escolha, 1);
-});
-test('preço que empata iguala as notas', () => {
-  const a = { ...FICHA, preco: 20000 }, b = { ...FICHA, p: 5, sh: 0, r: Array(6).fill(0), preco: 9e6 }, d = PS.decidir(a, b, SEM);
-  assert.equal(d.escolha, 0); assert.ok(Math.abs(PS.notaSinceraDe({ ...b, preco: d.empata }, SEM).nota - d.notas[0].nota) < 0.02);
+  const t = (f, k) => PS.itensDoBuild(f, k).reduce((x, y) => x + (y.conta ? y.total : 0), 0);
+  assert.equal(t(c, SEM), 0); assert.equal(t(c, FULL), 1180 + 5740 + 330); assert.equal(t(c, { build: { mega: 1 }, itens: { mega: 900 } }), 900);
+  assert.equal(t({ ...c, lv: 1000 }, { build: { lv: 1 }, alvoLv: 2000 }), 350); assert.equal(t({ ...c, lv: 3000 }, { build: { lv: 1 }, alvoLv: 2000 }), 0);
 });
 test('lê AoE e Z-Move do texto do jogo', () => {
   const o = PS.lerTexto(texto('1.7', '100', '7') + '\n\n- Z-Move: Z-Move FIRE (o TM elemental de FIRE)\n- TM AoE: sim — na hunt'), n = PS.lerTexto(texto('1.7', '100', '7') + '\n\n- Z-Move: nenhum (sem TM elemental)\n- TM AoE: não');
   assert.deepEqual([o.aoe, o.zm, n.aoe, n.zm], [1, 1, 0, 0]);
+});
+test('level: 50 gemas no Nv 1.000 e sempre na proporção da XP total do jogo', () => {
+  const xp = L => Math.round((50 / 3) * (L ** 3 - 6 * L ** 2 + 17 * L - 12)); // fórmula do próprio jogo
+  assert.equal(PS.precoLevel(1000), 50); assert.equal(PS.precoLevel(2000), 400);
+  for (const L of [1000, 2000, 5000, 9000]) assert.ok(Math.abs(PS.precoLevel(L) / PS.precoLevel(3000) / (xp(L) / xp(3000)) - 1) < 0.01, L);
+});
+test('preço justo: compra < venda < pedido, sobe com level e força, e não depende dos itens', () => {
+  for (const [p, sh] of [[1, 0], [5, 0], [3, 1], [5, 1]]) for (const lv of [1, 500, 3000]) {
+    const f = { ...FICHA, p, sh, lv }, j = PS.precoJusto(f), k = PS.precoJusto({ ...f, lv: lv + 1000 });
+    assert.ok(j.compra < j.venda && j.venda < j.pede && k.compra > j.compra);
+    assert.deepEqual(PS.precoJusto({ ...f, aoe: 1, zm: 1, extra: 999, sp: f.sp }), j);
+  }
+  assert.deepEqual([[2, 0], [5, 0], [3, 1], [5, 1]].map(([p, sh]) => PS.precoJusto({ ...FICHA, p, sh }).conhecida), [false, true, true, false]);
+});
+test('julgamento do preço: Imperdível, Compre, Vale conferir, Justo e Caro', () => {
+  const n = p => PS.julgarPreco(p, 1000, 1500).rotulo; assert.deepEqual([100, 400, 1000, 1500, 1501].map(n), ['Imperdível', 'Compre', 'Vale conferir', 'Justo', 'Caro']);
+  assert.equal(PS.julgarPreco(1, 5, 8).rotulo, 'Vale conferir'); // lucro pequeno demais para "Compre"
+  assert.equal(PS.emGemas({ preco: 8e9, moeda: 'c' }), 1000); assert.equal(PS.emGemas({ preco: 8e9, moeda: 'c' }, { coins: 4e6 }), 2000);
+});
+test('Força é a média dos ataques usados; números de luta batem com o card do jogo', () => {
+  const f = { sp: 'Abomasnow', alvo: 'Abomasnow', p: 4, q: 1.8, sh: 0, iv: [21, 21, 26, 22, 15, 30], r: Array(6).fill(0), lv: 1188 }, s = PS.statsBase('Abomasnow', f), l = PS.luta(f), c = PS.card(f);
+  const e = PS.especies.get('Abomasnow').ataque; assert.equal(PS.forca100(f), Math.round(e === 'AS' ? (s[1] + s[3]) / 2 : e === 'A' ? s[1] : s[3]));
+  assert.deepEqual([l.hp, l.pve, l.pvp], [c.hpCombate, c.pve, c.pvp]); assert.ok(PS.luta({ ...f, zm: 1 }).pve > 4 * l.pve);
 });
