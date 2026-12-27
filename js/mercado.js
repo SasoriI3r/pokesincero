@@ -162,3 +162,12 @@ globalThis.PS_MERCADO={ate:'26/12/2026',n:8266,a:-24.628,poder:5.03,level:0.21,s
 "Yanmega":0.82,
 "Zoroark":1.21
 }};
+/* Itens do build, em gemas, prontos: 10 fragmentos cada um. "frag" é o código do fragmento no Mercado do jogo.
+   Preços iniciais do pokeidle.blog.br (menor preço em 04/12/2026). O PokeGarimpo calcula a média das últimas 48 h, e o site aceita colar. */
+globalThis.PS_ITENS={ate:'04/12/2026',fonte:'referência',coinsPorGema:8e6,itens:{
+aoe:{nome:'TM AoE',frag:40530,preco:5740},
+zm:{nome:'Z-Move',frag:59194,preco:330},
+shinyStone:{nome:'Shiny Stone',frag:70012,preco:840},
+mega:{nome:'Mega Stone',frag:70014,preco:1180},
+megaShiny:{nome:'Mega Shiny Stone',frag:70015,preco:6500}
+}};

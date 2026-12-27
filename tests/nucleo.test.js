@@ -2,7 +2,7 @@
 const { test } = require('node:test'), assert = require('node:assert/strict');
 require('../js/dados.js'); require('../js/mercado.js'); require('../js/nucleo.js');
 const PS = globalThis.PS;
-const FICHA = { sp: 'Mega Charizard Y', alvo: 'Mega Charizard Y', p: 2, q: 1.726, sh: 1, iv: [31, 19, 28, 18, 32, 5], r: [8, 3, 6, 8, 6, 0], lv: 11986, preco: 20000, extra: null };
+const FICHA = { sp: 'Mega Charizard Y', alvo: 'Mega Charizard Y', p: 2, q: 1.726, sh: 1, iv: [31, 19, 28, 18, 32, 5], r: [8, 3, 6, 8, 6, 0], lv: 11986, preco: 20000, moeda: 'g', extra: null, aoe: 0, zm: 0 };
 const texto = (q, lv, nota) => `- Espécie: Mega Charizard Y (#6)
 - Shiny: Sim
 - Potência: P2
@@ -53,7 +53,7 @@ test('link do duelo preserva a ficha e recusa lixo', () => {
   assert.deepEqual(PS.deLink(PS.paraLink(FICHA)), FICHA);
   assert.equal(PS.deLink('<img src=x>_1'), null);
   const f = PS.deLink('Pikachu_X_99_abc_1_500.1_-5_1e9');
-  assert.deepEqual([f.p, f.q, f.iv[0], f.r[0], f.lv], [5, 1, 32, 0, 100000]);
+  assert.deepEqual([f.p, f.q, f.iv[0], f.r[0], f.lv], [5, 1, 32, 0, 1e7]);
 });
 test('+2 de refino vale o mesmo que +1 de IV', () => {
   const iv = PS.statsBase('Mewtwo', { ...FICHA, iv: [11, 11, 11, 11, 11, 11], r: Array(6).fill(0) });
@@ -72,23 +72,6 @@ test('pré-evolução é sempre avaliada numa forma final', () => {
   const f = PS.sanear({ ...FICHA, sp: 'Charmander', alvo: 'Charmander' });
   assert.ok(PS.opcoes('Charmander').includes(f.alvo)); assert.match(f.alvo, /^Mega Charizard/);
 });
-test('o custo soma a Mega Stone certa só quando falta evoluir', () => {
-  const c = { ...FICHA, sp: 'Charmander', sh: 0, preco: 5000 }, p = { normal: 1180, shiny: 6500 };
-  assert.equal(PS.custo(c, p), 6180);
-  assert.equal(PS.custo({ ...c, sh: 1 }, p), 11500);
-  assert.equal(PS.custo({ ...c, extra: 0 }, p), 5000);
-  assert.equal(PS.custo(FICHA, p), 20000);
-  assert.equal(PS.custo({ ...c, preco: null }, p), null);
-});
-test('decisão de compra entre duas ofertas', () => {
-  const d = (pa, ca, pb, cb) => { const x = PS.decidir({ poder: pa, valor: pa ** 5, custo: ca }, { poder: pb, valor: pb ** 5, custo: cb }); return [x.tipo, x.escolha, x.justo]; };
-  assert.deepEqual(d(100, 10, 200, 10), ['domina', 1, undefined]);
-  assert.deepEqual(d(100, 10, 200, 300), ['compensa', 1, 320]);
-  assert.deepEqual(d(100, 10, 200, 400), ['troca', 0, 320]);
-  assert.deepEqual(d(100, null, 200, 40), ['forca', 1, undefined]);
-  assert.deepEqual(d(100, 10, 100, 8), ['barato', 1, undefined]);
-  assert.equal(d(100, 10, 100, 10)[0], 'empate');
-});
 test('ofertas superadas apontam quem é mais forte sem custar mais', () => {
   const [a, b, c] = PS.analisarOfertas([{ poder: 100, custo: 50 }, { poder: 120, custo: 40 }, { poder: 200, custo: 300 }]);
   assert.equal(a.superada, b); assert.equal(b.superada, null); assert.equal(c.superada, null);
@@ -100,9 +83,6 @@ test('card real do jogo: Abomasnow Nv 1.188, P4, qualidade 1,800', () => {
   const c = PS.card(f);
   assert.deepEqual([c.nota, c.ranking, c.hpCombate, c.levelPvp, c.pvp], [4.388, 5271, 41112, 381, 38937]);
   assert.equal((c.pve / 1e6).toFixed(1), '3.6');
-});
-test('investimento planejado entra no custo de todas', () => {
-  assert.equal(PS.custo(FICHA, { ...PS.PEDRAS, plano: 3000 }), 23000);
 });
 test('formato atual do “Copiar p/ ChatGPT”, com detalhes na mesma linha e linha de total', () => {
   const t = `# Abomasnow — ficha do PokeIdle
@@ -133,12 +113,6 @@ test('formato atual do “Copiar p/ ChatGPT”, com detalhes na mesma linha e li
 test('paradoxos que o jogo trata como lendários', () => {
   for (const n of ['Walking Wake', 'Iron Leaves', 'Gouging Fire', 'Raging Bolt', 'Iron Boulder', 'Iron Crown']) assert.ok(PS.especies.get(n).lendario, n);
 });
-test('preço de mercado cresce com a 5ª potência da força e só existe onde há dados', () => {
-  const f = { ...FICHA, sp: 'Snover', alvo: 'Mega Abomasnow', sh: 0, p: 5, r: Array(6).fill(0), lv: 1000 };
-  const m = PS.precoDeMercado(f); assert.ok(m.de < m.valor && m.valor < m.ate && m.conhecida);
-  assert.equal(PS.precoDeMercado({ ...f, p: 4 }), null);
-  assert.ok(Math.abs(PS.valorDaForca(f) / PS.poder100(f) ** PS.MERCADO.poder - 1) < 1e-9);
-});
 test('Nota sincera ignora SPD e o ataque não usado, e segue a proporção 3-2-1-1', () => {
   const f = { sp: 'Mega Charizard Y', alvo: 'Mega Charizard Y', p: 5, q: 1.4, sh: 0, iv: [16, 16, 16, 16, 16, 16], r: Array(6).fill(0), lv: 100 }, n = iv => PS.avaliar({ ...f, iv }).cat.nota, b = n(f.iv);
   assert.equal(n([16, 32, 16, 16, 16, 32]), b); // ATK e SPD no máximo não mudam nada: ela ataca com SP.ATK
@@ -150,4 +124,30 @@ test('cada categoria vai de 0 a 10 em toda forma', () => {
 });
 test('o topo da categoria é coerente', () => {
   assert.ok(PS.topo('Rampardos', 'P5', 10) <= 0.2); assert.equal(PS.topo('Rampardos', 'P5', -1), 100); assert.ok(PS.topo('Rampardos', 'P5', 6) < PS.topo('Rampardos', 'P5', 3));
+});
+const FULL = { build: { evo: 1, mega: 1, aoe: 1, zm: 1 } }, SEM = { build: {} };
+test('build: cada item entra só quando falta, e os liga/desliga são independentes', () => {
+  const n = (f, c) => PS.itensDoBuild(f, c || FULL).map(x => x.k + x.qtd).join(), c = { ...FICHA, sp: 'Charmander', sh: 0, r: Array(6).fill(0), preco: 5000 };
+  assert.equal(n(c), 'mega1,aoe1,zm1'); assert.equal(n({ ...c, sh: 1 }), 'shinyStone2,megaShiny1,aoe1,zm1');
+  assert.equal(n({ ...c, sp: 'Charizard', sh: 1, aoe: 1, zm: 1 }), 'megaShiny1'); assert.equal(n({ ...FICHA, aoe: 1, zm: 1 }), '');
+  assert.equal(PS.custo(c, SEM), 5000); assert.equal(PS.custo(c, FULL), 5000 + 1180 + 5740 + 330); assert.equal(PS.custo(c, { build: { mega: 1 }, itens: { mega: 900 } }), 5900);
+});
+test('coins viram gemas pela cotação', () => {
+  assert.equal(PS.custo({ ...FICHA, preco: 8e9, moeda: 'c' }, SEM), 1000); assert.equal(PS.custo({ ...FICHA, preco: 8e9, moeda: 'c' }, { build: {}, coins: 4e6 }), 2000);
+});
+test('Nota sincera: 5,0 no preço justo, na mesma régua para qualquer categoria', () => {
+  for (const [p, sh] of [[2, 0], [5, 0], [3, 1], [5, 1]]) { const f = { ...FICHA, p, sh }, v = PS.vale(f); assert.ok(Math.abs(PS.notaSinceraDe({ ...f, preco: v }, SEM).nota - 5) < 1e-6); assert.ok(Math.abs(PS.notaSinceraDe({ ...f, preco: v / 4 }, SEM).nota - 8) < 1e-6); assert.ok(PS.notaSinceraDe({ ...f, preco: v * 4 }, SEM).nota < 2.01); }
+});
+test('Full Build vira o jogo a favor do mais forte quando o item custa mais que o fraco', () => {
+  const b = { ...FICHA, sp: 'Rampardos', alvo: 'Rampardos', r: Array(6).fill(0), lv: 500, q: 1.3, iv: Array(6).fill(20) };
+  const fraco = { ...b, p: 3, sh: 0 }, forte = { ...b, p: 5, sh: 0 }; fraco.preco = Math.max(1, Math.round(PS.vale(fraco) / 6)); forte.preco = Math.round(PS.vale(forte) / 2);
+  assert.equal(PS.decidir(fraco, forte, SEM).escolha, 0); assert.equal(PS.decidir(fraco, forte, FULL).escolha, 1);
+});
+test('preço que empata iguala as notas', () => {
+  const a = { ...FICHA, preco: 20000 }, b = { ...FICHA, p: 5, sh: 0, r: Array(6).fill(0), preco: 9e6 }, d = PS.decidir(a, b, SEM);
+  assert.equal(d.escolha, 0); assert.ok(Math.abs(PS.notaSinceraDe({ ...b, preco: d.empata }, SEM).nota - d.notas[0].nota) < 0.02);
+});
+test('lê AoE e Z-Move do texto do jogo', () => {
+  const o = PS.lerTexto(texto('1.7', '100', '7') + '\n\n- Z-Move: Z-Move FIRE (o TM elemental de FIRE)\n- TM AoE: sim — na hunt'), n = PS.lerTexto(texto('1.7', '100', '7') + '\n\n- Z-Move: nenhum (sem TM elemental)\n- TM AoE: não');
+  assert.deepEqual([o.aoe, o.zm, n.aoe, n.zm], [1, 1, 0, 0]);
 });
