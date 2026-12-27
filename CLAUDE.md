@@ -1,0 +1,17 @@
+# PokeSincero
+
+## Publicação
+
+O dono do projeto autorizou publicar sempre na `main`, sem perguntar a cada vez:
+
+1. Rode `node --test`. Com teste falhando, não publique.
+2. Faça o commit na branch de trabalho e envie.
+3. Leve para a `main` só por avanço direto (`git push origin HEAD:main`), nunca com force-push. Se a `main` tiver commits que a branch não tem, junte antes.
+4. Confirme que o deploy do GitHub Pages terminou com sucesso e avise o que foi publicado.
+
+Continua precisando de confirmação: apagar dados ou histórico e mudar configurações do repositório.
+
+## Cuidados
+
+- O repositório é público. Não suba CSVs do mercado (têm nicks de vendedores) nem o código da extensão PokeGarimpo.
+- `js/dados.js`, `js/mercado.js` e `js/nucleo.js` também são usados pela extensão: mudou aqui, avise que ela precisa de versão nova.
