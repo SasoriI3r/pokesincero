@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>PokeSincero: qual oferta do mercado vale a pena</title>
-<meta name="description" content="Compare Pokémon à venda no mercado do pokeidle.io: força real, custo até a forma final e qual rende mais por gema.">
+<meta name="description" content="Compare Pokémon à venda no mercado do pokeidle.io: força real, custo até a forma final e qual vale o preço.">
 <meta name="theme-color" content="#12151b">
 <meta property="og:type" content="website">
 <meta property="og:title" content="PokeSincero: qual oferta comprar?">
-<meta property="og:description" content="Força real, custo até a forma final e Poder por gema das ofertas do pokeidle.io.">
+<meta property="og:description" content="Força real, custo até a forma final e custo-benefício das ofertas do pokeidle.io.">
 <meta property="og:image" content="https://sasorii3r.github.io/pokesincero/img/capa.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/logo.svg" type="image/svg+xml">
@@ -67,7 +67,7 @@
 <section class="tela" id="t-melhorar" aria-labelledby="h-mel" hidden>
   <div class="cab"><h1 id="h-mel">Quanto vale cada atributo</h1>
     <div class="seg" role="group" aria-label="Ficha analisada" id="melLado"><button type="button" data-l="A">Oferta A</button><button type="button" data-l="B">Oferta B</button></div></div>
-  <p class="nota">Quanto o Poder mudaria se só aquele atributo fosse outro. A coluna de gemas aplica esse percentual ao custo da oferta: use para negociar ou para saber quanto pagar a mais por um anúncio melhor.</p>
+  <p class="nota">Quanto o Poder mudaria se só aquele atributo fosse outro. A coluna de gemas converte essa força a mais em preço, na escala do mercado: use para negociar ou para saber quanto pagar a mais por um anúncio melhor.</p>
   <div class="melhorar"><aside class="painel" id="melFicha"></aside><div class="painel"><ol class="ganhos" id="ganhos"></ol></div></div>
 </section>
 
@@ -96,13 +96,13 @@
     <button class="bt cheio">Adicionar oferta</button>
     <p class="msg ruim" id="avisoOferta" role="alert"></p>
   </form>
-  <div class="vazio painel" id="semOfertas"><h2>Nenhuma oferta na lista</h2><p>Cole a ficha e o preço de cada anúncio que você está de olho. O site aponta o mais forte, o que mais rende por gema e os que dá para descartar.</p></div>
+  <div class="vazio painel" id="semOfertas"><h2>Nenhuma oferta na lista</h2><p>Cole a ficha e o preço de cada anúncio que você está de olho. O site aponta o mais forte, o melhor custo-benefício e os que dá para descartar.</p></div>
   <div class="filtros painel" id="ajustes">
     <label>Seu orçamento<input type="text" id="orc" inputmode="numeric" placeholder="Sem limite"></label>
     <label>Mega Stone<input type="text" id="pedraN" inputmode="numeric"></label>
     <label>Mega Shiny Stone<input type="text" id="pedraS" inputmode="numeric"></label>
     <label>Investimento planejado<input type="text" id="plano" inputmode="numeric"></label>
-    <label>Ordenar por<select id="ordBox"><option value="poder">Poder</option><option value="mil">Poder por gema</option><option value="custo">Menor custo</option></select></label>
+    <label>Ordenar por<select id="ordBox"><option value="poder">Poder</option><option value="mil">Custo-benefício</option><option value="custo">Menor custo</option></select></label>
     <div class="campo"><span>Comparar no</span><div class="seg" role="group" aria-label="Level da comparação" id="baseO"><button type="button" data-l="igual">Mesmo level</button><button type="button" data-l="hoje">Level atual</button></div></div>
     <p class="nota">As pedras entram no custo de quem ainda não é Mega. Os valores iniciais são de 04/12/2026 (<a href="https://pokeidle.blog.br/preco-fragmentos-pokeidle/">PokeIdle Blog BR</a>): atualize pela Tabela de preços do jogo. Em “Investimento planejado”, coloque o que você vai gastar em qualquer uma que comprar, como AoE TM ou Z-Move.</p>
   </div>
@@ -120,7 +120,8 @@
     <article class="painel sincera"><h2>Nota sincera</h2><code>(3 × Força + 2 × HP + DEF + SP.DEF) ÷ 7</code><p>Escala linear de 0 a 10, sem SPD e sem o ataque que a espécie não usa. Não muda com o level e é relativa à própria espécie: um 6 de Charizard não se compara com um 6 de Mewtwo.</p></article>
     <article class="painel"><h2>Poder</h2><p>A Nota sincera em escala absoluta: 0 vira o Poder da pior versão daquela forma e 10, o da melhor. Dentro da mesma forma, a ordem é sempre a da nota. Entre formas diferentes, é o que permite comparar.</p></article>
     <article class="painel"><h2>Custo total</h2><p>Preço do anúncio mais o gasto até a forma final e o investimento planejado. Se o anunciado ainda não é Mega, entra a Mega Stone, ou a Mega Shiny Stone se for shiny. Outros gastos, como pedras de evolução comuns e formas Primal, você informa em “Gasto extra”.</p></article>
-    <article class="painel"><h2>Qual comprar</h2><p>Mais forte e não mais caro: compra direta. Mais forte e mais caro: vence quem entrega mais Poder por gema. O preço de equilíbrio é o que igualaria os dois.</p></article>
+    <article class="painel"><h2>Qual comprar</h2><p>Mais forte e não mais caro: compra direta. Mais forte e mais caro: depende de quanto a força a mais vale. No mercado, o preço cresce com a 5ª potência do Poder: 10% mais forte vale uns 60% mais, e o dobro da força vale 32 vezes mais. O preço de equilíbrio aplica essa regra.</p></article>
+    <article class="painel"><h2>Mercado pede</h2><p>Estimativa feita com 8.266 Pokémon P5 ou shiny anunciados entre 18 e 26/12/2026, pela força, pelo level e pela forma. São preços pedidos, e metade dos anúncios fica dentro da faixa. Não há dados para Pokémon sem P5 e sem shiny.</p></article>
   </div>
   <section class="painel" aria-labelledby="h-iv"><div class="cab"><h2 id="h-iv">Stats do IV 1 ao 32, sem level</h2><label class="linha">Versão<select id="ivV"></select></label></div>
   <p class="nota" id="ivTexto"></p><div class="rola alta" tabindex="0" role="region" aria-labelledby="h-iv"><table class="tab" id="ivs"></table></div></section>
@@ -134,6 +135,7 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="js/dados.js"></script>
+<script src="js/mercado.js"></script>
 <script src="js/nucleo.js"></script>
 <script src="js/app.js"></script>
 </body>

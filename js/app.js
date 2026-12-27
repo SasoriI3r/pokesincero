@@ -111,7 +111,7 @@
   }
   $('especies').innerHTML = [...especies.keys()].map(n => `<option value="${esc(n)}">`).join('');
 
-  const LINHAS = [['jogo', 'Nota do jogo', 'gr'], ['sinc', 'Nota sincera', 'gr sinc'], ['forca', 'Força', ''], ['res', 'Resistência', ''], ['poder', 'Poder', 'ini'], ['mil', 'Por 1.000 gemas', 'fim'],
+  const LINHAS = [['jogo', 'Nota do jogo', 'gr'], ['sinc', 'Nota sincera', 'gr sinc'], ['forca', 'Força', ''], ['res', 'Resistência', ''], ['poder', 'Poder', 'ini'], ['mil', 'Custo-benefício', 'fim'],
     ...STATS.map((n, i) => ['s' + i, n, '']), ['soma', 'Soma', '']];
   $('barras').innerHTML = LINHAS.map(([id, n, cl]) => `<div class="lin ${cl}" id="l-${id}"><b class="v a"></b><div class="barra a"><i></i></div><p>${n}<small></small></p><div class="barra b"><i></i></div><b class="v b"></b></div>`).join('');
 
@@ -134,7 +134,7 @@
   function desenhar() {
     const igual = conf.base === 'igual', nivel = k => (igual ? 100 : F[k].lv);
     const R = {}; for (const k of LADOS) R[k] = PS.avaliar({ ...F[k], lv: nivel(k) });
-    const a = R.A, b = R.B, C = { A: custo(F.A), B: custo(F.B) };
+    const a = R.A, b = R.B, C = { A: custo(F.A), B: custo(F.B) }, V = { A: PS.valorDaForca(F.A, !igual), B: PS.valorDaForca(F.B, !igual) };
     marcar('base', conf.base);
     for (const k of LADOS) {
       const f = F[k], n = R[k].nome, ch = n + f.sh, el = $('arte' + k);
@@ -155,17 +155,17 @@
     $('placarRot').classList.toggle('poder', !mesma);
     for (const k of LADOS) { const t = mesma ? f3(R[k].sincera.geral) : int(R[k].poder.geral); $('pl' + k).textContent = t; }
     $('plA').parentElement.classList.toggle('longo', $('plA').textContent.length + $('plB').textContent.length > 12);
-    const d = PS.decidir({ poder: a.poder.geral, custo: C.A }, { poder: b.poder.geral, custo: C.B });
+    const d = PS.decidir({ poder: a.poder.geral, valor: V.A, custo: C.A }, { poder: b.poder.geral, valor: V.B, custo: C.B });
     const v = d.escolha == null ? null : LADOS[d.escolha], s = d.forte == null ? null : LADOS[d.forte], w = s && outro(s);
     const vt = $('veredito'); vt.className = 'veredito ' + (v || '').toLowerCase(); $('ringue').dataset.v = v || '';
     vt.textContent = d.tipo === 'empate' ? 'Tanto faz' : d.tipo === 'forca' ? `${v} é mais forte` : `Compre o ${v}`;
     $('vereditoSub').textContent = {
-      empate: () => (C.A == null ? 'As duas rendem o mesmo. Informe os preços para desempatar.' : 'Mesma força e mesmo custo.'),
+      empate: () => (C.A == null ? 'As duas têm a mesma força. Informe os preços para desempatar.' : 'Mesma força e mesmo custo.'),
       forca: () => `${pct(d.vantagem)} mais Poder. Informe ${C.A == null && C.B == null ? 'os dois preços' : `o preço do ${C.A == null ? 'A' : 'B'}`} para saber qual comprar.`,
       barato: () => `Mesma força, ${int(Math.abs(C.A - C.B))} gemas a menos.`,
       domina: () => `${pct(d.vantagem)} mais forte e ${C[s] === C[w] ? 'com o mesmo custo' : `${int(C[w] - C[s])} gemas mais barato`}.`,
-      compensa: () => `Custa ${int(C[s] - C[w])} gemas a mais, mas é ${pct(d.vantagem)} mais forte e rende mais por gema.`,
-      troca: () => `Rende ${pct((R[w].poder.geral / C[w]) / (R[s].poder.geral / C[s]) - 1)} mais por gema. O ${s} é ${pct(d.vantagem)} mais forte, mas custa ${vezes(C[s] / C[w])} o ${w}.`
+      compensa: () => `Custa ${int(C[s] - C[w])} gemas a mais, mas é ${pct(d.vantagem)} mais forte. Essa força valeria até ${int(d.justo)}.`,
+      troca: () => `O ${s} é ${pct(d.vantagem)} mais forte, mas custa ${int(C[s])}. Por essa força a mais, valeria até ${int(d.justo)}.`
     }[d.tipo]();
 
     const linha = (id, x, y, fmt, max, o = {}) => {
@@ -179,8 +179,8 @@
     linha('jogo', a.jogo, b.jogo, f3, 10); linha('sinc', a.sincera.geral, b.sincera.geral, f3, 10);
     linha('forca', a.sincera.forca, b.sincera.forca, f3, 10); linha('res', a.sincera.resistencia, b.sincera.resistencia, f3, 10);
     linha('poder', a.poder.geral, b.poder.geral, int, Math.max(a.poder.geral, b.poder.geral), { pct: 1 });
-    const pm = k => (C[k] ? R[k].poder.geral / C[k] * 1000 : null), ma = pm('A'), mb = pm('B');
-    linha('mil', ma, mb, x => (x == null ? '—' : dec(x)), Math.max(ma || 0, mb || 0), { pct: 1, nulo: 'faltam preços' });
+    const rd = k => (C[k] ? V[k] / C[k] : null), topo = Math.max(rd('A') || 0, rd('B') || 0), cb = k => (rd(k) == null || C[outro(k)] == null ? null : 100 * rd(k) / topo);
+    linha('mil', cb('A'), cb('B'), x => (x == null ? '—' : int(x)), 100, { nulo: 'faltam preços' });
     const mx = Math.max(...a.lv, ...b.lv), fora = (r, i) => i === 5 || ((i === 1 || i === 3) && !r.ataque.includes(i));
     STATS.forEach((_, i) => linha('s' + i, a.lv[i], b.lv[i], int, mx, { ia: F.A.iv[i], ib: F.B.iv[i], pct: 1, fora: fora(a, i) && fora(b, i) }));
     linha('soma', a.soma, b.soma, int, Math.max(a.soma, b.soma), { pct: 1 });
@@ -195,17 +195,18 @@
     if (tela === 'formulas') tabelaIv();
   }
 
-  const vezes = x => (x < 10 ? x.toFixed(1).replace('.', ',') : int(x)) + ' vezes';
-  const dec = x => (x < 100 ? x.toFixed(1).replace('.', ',') : int(x));
+  const redondo = v => { const p = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1); return int(Math.round(v / p) * p); };
+  const mercado = f => { const m = PS.precoDeMercado(f); return m ? `${redondo(m.de)} a ${redondo(m.ate)}` : '—'; };
   const selo = f => { const c = PS.classe(f); return c === 'Normal' ? '' : `<span class="tipo brilho">${c}</span>`; };
   const lado = k => `<b class="${k.toLowerCase()}">${k}</b>`;
   function leitura(a, b, C, d, s, w) {
     const l = [];
     if (d.justo != null) {
       const x = PS.custoExtra(F[s], conf.pedras) + conf.pedras.plano, teto = Math.max(0, d.justo - x);
-      l.push(`Preço de equilíbrio do ${lado(s)}: <strong>${int(teto)} gemas</strong>${x ? `, já descontando ${int(x)} de gasto extra` : ''}. Acima disso, o ${lado(w)} rende mais por gema.`);
+      l.push(`Preço de equilíbrio do ${lado(s)}: <strong>${int(teto)} gemas</strong>${x ? `, já descontando ${int(x)} de gasto extra` : ''}. Acima disso, o ${lado(w)} é o melhor negócio.`);
       if (d.tipo === 'troca') l.push(`O ${lado(s)} só faz sentido se você precisa da força: cada 1% a mais de Poder sai por ${int((C[s] - C[w]) / (d.vantagem * 100))} gemas.`);
     }
+    for (const k of LADOS) { const m = PS.precoDeMercado(F[k]), p = F[k].preco; if (m) l.push(`Mercado pede de <strong>${redondo(m.de)} a ${redondo(m.ate)}</strong> por um como o ${lado(k)}${p == null ? '' : p < m.de ? '. Este está barato' : p > m.ate ? '. Este está caro' : '. Este está na faixa'}.`); }
     const m = (n, x, y) => Math.abs(x / y - 1) < 5e-4 ? `${n}: iguais.` : `${n}: ${lado(x > y ? 'A' : 'B')} na frente por ${pct(Math.max(x, y) / Math.min(x, y) - 1)}.`;
     l.push(m('Ataque real', a.poder.forca, b.poder.forca), m('Resistência', a.poder.resistencia, b.poder.resistencia));
     const pa = PS.poder100(F.A), pb = PS.poder100(F.B), fr = pa > pb ? 'A' : 'B', fc = outro(fr), lv = PS.levelDeEmpate(F[fr], F[fc]);
@@ -387,7 +388,7 @@
     $('melFicha').innerHTML = `${arte(r.nome, f.sh, 200)}<h2>${esc(r.nome)}</h2><div class="tipos">${selo(f)}${tipos(r.nome)}</div>
       <p class="grande">${f3(r.sincera.geral)}<small>Nota sincera</small></p><p class="grande menor">${int(r.poder.geral)}<small>Poder no level 100</small></p><a class="bt" href="#duelo">Editar ficha</a>`;
     $('ganhos').innerHTML = l.map(x => `<li><div class="g-t"><b>${x.nome}</b><span>${x.de} → ${x.para}</span></div><div class="g-b"><i style="width:${Math.max(1, 100 * x.ganho / mx)}%"></i></div>
-      <div class="g-v"><b>+${pct(x.ganho)}</b><span>Poder</span></div><div class="g-v"><b>${f3(x.nota)}</b><span>Nota sincera</span></div><div class="g-v"><b>${c ? int(c * x.ganho) : '—'}</b><span>gemas</span></div></li>`).join('');
+      <div class="g-v"><b>+${pct(x.ganho)}</b><span>Poder</span></div><div class="g-v"><b>${f3(x.nota)}</b><span>Nota sincera</span></div><div class="g-v"><b>${c ? int(c * x.valor) : '—'}</b><span>gemas</span></div></li>`).join('');
   }
 
   /* ---------- ranking ---------- */
@@ -447,20 +448,20 @@
     for (const id of ['exportar', 'ajustes', 'painelOfertas']) $(id).hidden = vazio;
     $('semOfertas').hidden = !vazio;
     if (vazio) return;
-    const l = PS.analisarOfertas(box.map((f, i) => { const r = PS.avaliar(conf.base === 'igual' ? { ...f, lv: 100 } : f); return { f, i, r, poder: r.poder.geral, custo: custo(f) }; }));
-    const o = $('ordBox').value, val = x => (o === 'poder' ? x.poder : o === 'mil' ? x.porMil ?? -1 : x.custo == null ? -Infinity : -x.custo);
+    const l = PS.analisarOfertas(box.map((f, i) => { const r = PS.avaliar(conf.base === 'igual' ? { ...f, lv: 100 } : f); return { f, i, r, poder: r.poder.geral, valor: PS.valorDaForca(f, conf.base !== 'igual'), custo: custo(f) }; }));
+    const o = $('ordBox').value, val = x => (o === 'poder' ? x.poder : o === 'mil' ? x.rende ?? -1 : x.custo == null ? -Infinity : -x.custo);
     l.sort((x, y) => val(y) - val(x)).forEach((x, i) => (x.pos = i + 1));
     const cabe = x => x.custo != null && (conf.orcamento == null || x.custo <= conf.orcamento), ok = l.filter(cabe);
-    const melhor = f => ok.reduce((m, x) => (!m || f(x) > f(m) ? x : m), null), forte = melhor(x => x.poder), rende = melhor(x => x.porMil);
+    const melhor = f => ok.reduce((m, x) => (!m || f(x) > f(m) ? x : m), null), forte = melhor(x => x.poder), rende = melhor(x => x.rende);
     const cartao = (t, x, d) => `<div class="pick"><p>${t}</p>${x ? `${arte(x.r.nome, x.f.sh, 84)}<div><h3>#${x.pos} ${esc(x.f.sp)}</h3><b>${int(x.custo)} gemas</b><span>${d(x)}</span></div>` : '<span>Nenhuma oferta com preço cabe no orçamento.</span>'}</div>`;
-    $('picks').innerHTML = forte && forte === rende ? cartao(ok.length < 2 ? 'Única oferta com preço até agora' : 'Compre esta: a mais forte e a que mais rende', forte, x => `Poder ${int(x.poder)} · ${dec(x.porMil)} por 1.000 gemas`)
-      : cartao(conf.orcamento == null ? 'Mais forte' : 'Mais forte no orçamento', forte, x => `Poder ${int(x.poder)}`) + cartao('Mais Poder por gema', rende, x => `${dec(x.porMil)} por 1.000 gemas`);
+    $('picks').innerHTML = forte && forte === rende ? cartao(ok.length < 2 ? 'Única oferta com preço até agora' : 'Compre esta: a mais forte e o melhor custo-benefício', forte, x => `Poder ${int(x.poder)}`)
+      : cartao(conf.orcamento == null ? 'Mais forte' : 'Mais forte no orçamento', forte, x => `Poder ${int(x.poder)}`) + cartao('Melhor custo-benefício', rende, x => `Poder ${int(x.poder)}`);
     grafico(l.filter(x => x.custo != null));
     const situ = x => x.custo == null ? '<span class="sit">Sem preço</span>' : x.superada ? `<span class="sit ruim">Descarte: #${x.superada.pos} é ${x.superada.poder > x.poder * 1.0005 ? 'mais forte' : 'tão forte quanto'} e ${x.superada.custo < x.custo ? 'custa menos' : 'custa igual'}</span>`
-      : !cabe(x) ? '<span class="sit">Acima do orçamento</span>' : `<span class="sit bom">${x === rende ? 'Rende mais por gema' : x === forte ? 'Mais forte' : 'Vale considerar'}</span>`;
-    $('box').innerHTML = `<thead><tr><th scope="col">#</th><th scope="col" class="esq">Oferta</th><th scope="col">Nota sincera</th><th scope="col">Poder</th><th scope="col">Preço</th><th scope="col">Custo total</th><th scope="col">Poder por 1.000 gemas</th><th scope="col" class="esq">Situação</th><th scope="col">Comparar</th><th scope="col"><span class="so-leitor">Apagar</span></th></tr></thead><tbody>${l.map(x => `<tr class="${x.superada ? 'superada' : ''}">
+      : !cabe(x) ? '<span class="sit">Acima do orçamento</span>' : `<span class="sit bom">${x === rende ? 'Melhor custo-benefício' : x === forte ? 'Mais forte' : 'Vale considerar'}</span>`;
+    $('box').innerHTML = `<thead><tr><th scope="col">#</th><th scope="col" class="esq">Oferta</th><th scope="col">Nota sincera</th><th scope="col">Poder</th><th scope="col">Preço</th><th scope="col">Custo total</th><th scope="col">Custo-benefício</th><th scope="col">Mercado pede</th><th scope="col" class="esq">Situação</th><th scope="col">Comparar</th><th scope="col"><span class="so-leitor">Apagar</span></th></tr></thead><tbody>${l.map(x => `<tr class="${x.superada ? 'superada' : ''}">
       <td class="pos">${x.pos}</td><th scope="row" class="esq"><div class="esp">${arte(x.r.nome, x.f.sh, 48, true)}<div><b>${esc(x.f.sp)}</b><div class="tipos">${selo(x.f) || '<span class="tipo comum">Normal</span>'}${x.f.sp !== x.r.nome ? `<small>vira ${esc(x.r.nome)}</small>` : ''}</div></div></div></th>
-      <td class="forte">${f3(x.r.sincera.geral)}</td><td class="forte">${int(x.poder)}</td><td><input class="pr" type="text" inputmode="numeric" data-p="${x.i}" value="${x.f.preco == null ? '' : int(x.f.preco)}" placeholder="gemas" aria-label="Preço de ${esc(x.f.sp)}, oferta ${x.pos}"></td><td>${x.custo == null ? '—' : int(x.custo)}</td><td>${x.porMil == null ? '—' : dec(x.porMil)}</td><td class="esq quebra">${situ(x)}</td>
+      <td class="forte">${f3(x.r.sincera.geral)}</td><td class="forte">${int(x.poder)}</td><td><input class="pr" type="text" inputmode="numeric" data-p="${x.i}" value="${x.f.preco == null ? '' : int(x.f.preco)}" placeholder="gemas" aria-label="Preço de ${esc(x.f.sp)}, oferta ${x.pos}"></td><td>${x.custo == null ? '—' : int(x.custo)}</td><td>${x.cb == null ? '—' : int(x.cb)}</td><td>${mercado(x.f)}</td><td class="esq quebra">${situ(x)}</td>
       <td class="usar"><button type="button" class="bt a" data-l="A" data-i="${x.i}" aria-label="Usar como oferta A">A</button><button type="button" class="bt b" data-l="B" data-i="${x.i}" aria-label="Usar como oferta B">B</button></td><td><button type="button" class="bt" data-x="${x.i}" aria-label="Apagar oferta ${x.pos}, ${esc(x.f.sp)}">Apagar</button></td></tr>`).join('')}</tbody>`;
   }
 
@@ -496,7 +497,7 @@
       const b = svg.getBoundingClientRect(), x0 = ev.clientX - b.left, y0 = ev.clientY - b.top, dist = x => Math.hypot(X(x.custo) - x0, Y(x.poder) - y0);
       const x = l.reduce((a, c) => (dist(c) < dist(a) ? c : a));
       dica.hidden = dist(x) > 44; if (dica.hidden) return;
-      dica.innerHTML = `<b>#${x.pos} ${esc(x.f.sp)} ${PS.classe(x.f)}</b>${int(x.custo)} gemas · Poder ${int(x.poder)}<br>${dec(x.porMil)} por 1.000 gemas`;
+      dica.innerHTML = `<b>#${x.pos} ${esc(x.f.sp)} ${PS.classe(x.f)}</b>${int(x.custo)} gemas · Poder ${int(x.poder)}<br>Custo-benefício ${int(x.cb)} de 100`;
       dica.style.left = Math.max(0, Math.min(W - dica.offsetWidth, X(x.custo) - dica.offsetWidth / 2)) + 'px';
       const cima = Y(x.poder) - dica.offsetHeight - 14; dica.style.top = (cima < 0 ? Y(x.poder) + 14 : cima) + 'px';
     };

@@ -127,7 +127,19 @@
   const custo = (f, pedras) => (f.preco == null ? null : f.preco + custoExtra(f, pedras) + (pedras?.plano || 0));
   const classe = f => (f.sh ? (f.p === 5 ? 'Shiny P5' : 'Shiny') : f.p === 5 ? 'P5' : 'Normal');
 
-  /* mede x e y ({ poder, custo }) e diz qual comprar */
+  /* O preço não cresce em linha reta: cresce com a 5ª potência da força (ver mercado.js). 10% mais forte vale uns 60% mais.
+     Por isso o valor de uma oferta é a força nessa escala, e não "Poder por gema", que sempre favoreceria os fracos. */
+  const MERCADO = globalThis.PS_MERCADO;
+  const valorDaForca = (f, comLevel) => Math.pow(poder100(f), MERCADO.poder) * (comLevel ? Math.pow(f.lv, MERCADO.level) : 1);
+  /* quanto o mercado costuma pedir: { valor, de, ate }, ou null quando não há dados (Normal, lendários raros) */
+  function precoDeMercado(f) {
+    const nome = f.alvo || f.sp, fator = MERCADO.formas[nome];
+    if (!(f.sh || f.p === 5) || (especies.get(nome).lendario && !fator)) return null;
+    const v = Math.exp(MERCADO.a + MERCADO.poder * Math.log(poder100(f)) + MERCADO.level * Math.log(Math.max(1, f.lv)) + (f.sh ? MERCADO.shiny : 0)) * (fator || 1);
+    return { valor: v, de: v * MERCADO.faixa[0], ate: v * MERCADO.faixa[1], conhecida: Boolean(fator) };
+  }
+
+  /* mede x e y ({ poder, valor, custo }) e diz qual comprar */
   function decidir(x, y) {
     const igual = Math.abs(x.poder / y.poder - 1) < 5e-4, forte = igual ? null : x.poder > y.poder ? 0 : 1;
     const o = [x, y], semPreco = x.custo == null || y.custo == null;
@@ -136,7 +148,7 @@
     if (igual) return x.custo === y.custo ? { tipo: 'empate', escolha: null, forte, vantagem } : { tipo: 'barato', escolha: x.custo < y.custo ? 0 : 1, forte, vantagem };
     const s = o[forte], w = o[1 - forte];
     if (s.custo <= w.custo) return { tipo: 'domina', escolha: forte, forte, vantagem };
-    const justo = Math.floor(w.custo * s.poder / w.poder); // custo em que o mais forte rende o mesmo por gema
+    const justo = Math.floor(w.custo * s.valor / w.valor); // até quanto a força a mais vale, na escala do mercado
     return { tipo: s.custo <= justo ? 'compensa' : 'troca', escolha: s.custo <= justo ? forte : 1 - forte, forte, vantagem, justo };
   }
 
@@ -144,10 +156,12 @@
   function analisarOfertas(lista) {
     const comPreco = lista.filter(x => x.custo != null);
     for (const x of lista) {
-      x.porMil = x.custo ? x.poder / x.custo * 1000 : null;
+      x.rende = x.custo ? x.valor / x.custo : null;
       x.superada = x.custo == null ? null : comPreco.filter(y => y !== x && y.poder >= x.poder && y.custo <= x.custo && (y.poder > x.poder || y.custo < x.custo))
         .sort((a, b) => b.poder - a.poder)[0] || null;
     }
+    const topo = Math.max(0, ...lista.map(x => x.rende || 0)); // custo-benefício de 0 a 100, em relação à melhor da lista
+    for (const x of lista) x.cb = x.rende == null ? null : 100 * x.rende / topo;
     return lista;
   }
 
@@ -208,7 +222,7 @@
     const hoje = avaliar(f), usados = [0, ...hoje.ataque, 2, 4], lista = [];
     const por = (nome, de, para, muda) => {
       const nova = avaliar({ ...f, ...muda }), g = nova.poder.geral / hoje.poder.geral - 1;
-      lista.push({ nome, de, para, nota: nova.sincera.geral, dNota: nova.sincera.geral - hoje.sincera.geral, ganho: g, levels: Math.round(f.lv * g) });
+      lista.push({ nome, de, para, valor: Math.pow(1 + g, MERCADO.poder) - 1, nota: nova.sincera.geral, dNota: nova.sincera.geral - hoje.sincera.geral, ganho: g, levels: Math.round(f.lv * g) });
     };
     const q3 = q => q.toFixed(3).replace('.', ',');
     if (!f.sh) por('Se fosse shiny', 'Normal', 'Shiny', { sh: 1 });
@@ -224,6 +238,6 @@
   }
 
   globalThis.PS = { STATS, LEVEL_TOPO, Q_MIN, Q_MAX, IV_MAX, LEVEL_MAX, REFINO_MAX, REFERENCIAS, especies, acharEspecie, norm, limitar, num,
-    PEDRAS, card, levelPvp, poderDeLuta, custoExtra, custo, classe, decidir, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, melhorAlvo, sanear, paraLink, deLink,
+    PEDRAS, card, levelPvp, poderDeLuta, custoExtra, custo, classe, valorDaForca, precoDeMercado, MERCADO, decidir, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, melhorAlvo, sanear, paraLink, deLink,
     lerTexto, melhorias, evolucoes };
 })();

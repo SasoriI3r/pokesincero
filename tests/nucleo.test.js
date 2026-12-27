@@ -1,6 +1,6 @@
 // Rode com: node --test
 const { test } = require('node:test'), assert = require('node:assert/strict');
-require('../js/dados.js'); require('../js/nucleo.js');
+require('../js/dados.js'); require('../js/mercado.js'); require('../js/nucleo.js');
 const PS = globalThis.PS;
 const FICHA = { sp: 'Mega Charizard Y', alvo: 'Mega Charizard Y', p: 2, q: 1.726, sh: 1, iv: [31, 19, 28, 18, 32, 5], r: [8, 3, 6, 8, 6, 0], lv: 11986, preco: 20000, extra: null };
 const texto = (q, lv, nota) => `- Espécie: Mega Charizard Y (#6)
@@ -81,10 +81,10 @@ test('o custo soma a Mega Stone certa só quando falta evoluir', () => {
   assert.equal(PS.custo({ ...c, preco: null }, p), null);
 });
 test('decisão de compra entre duas ofertas', () => {
-  const d = (pa, ca, pb, cb) => { const x = PS.decidir({ poder: pa, custo: ca }, { poder: pb, custo: cb }); return [x.tipo, x.escolha, x.justo]; };
+  const d = (pa, ca, pb, cb) => { const x = PS.decidir({ poder: pa, valor: pa ** 5, custo: ca }, { poder: pb, valor: pb ** 5, custo: cb }); return [x.tipo, x.escolha, x.justo]; };
   assert.deepEqual(d(100, 10, 200, 10), ['domina', 1, undefined]);
-  assert.deepEqual(d(100, 10, 200, 15), ['compensa', 1, 20]);
-  assert.deepEqual(d(100, 10, 200, 40), ['troca', 0, 20]);
+  assert.deepEqual(d(100, 10, 200, 300), ['compensa', 1, 320]);
+  assert.deepEqual(d(100, 10, 200, 400), ['troca', 0, 320]);
   assert.deepEqual(d(100, null, 200, 40), ['forca', 1, undefined]);
   assert.deepEqual(d(100, 10, 100, 8), ['barato', 1, undefined]);
   assert.equal(d(100, 10, 100, 10)[0], 'empate');
@@ -132,4 +132,10 @@ test('formato atual do “Copiar p/ ChatGPT”, com detalhes na mesma linha e li
 });
 test('paradoxos que o jogo trata como lendários', () => {
   for (const n of ['Walking Wake', 'Iron Leaves', 'Gouging Fire', 'Raging Bolt', 'Iron Boulder', 'Iron Crown']) assert.ok(PS.especies.get(n).lendario, n);
+});
+test('preço de mercado cresce com a 5ª potência da força e só existe onde há dados', () => {
+  const f = { ...FICHA, sp: 'Snover', alvo: 'Mega Abomasnow', sh: 0, p: 5, r: Array(6).fill(0), lv: 1000 };
+  const m = PS.precoDeMercado(f); assert.ok(m.de < m.valor && m.valor < m.ate && m.conhecida);
+  assert.equal(PS.precoDeMercado({ ...f, p: 4 }), null);
+  assert.ok(Math.abs(PS.valorDaForca(f) / PS.poder100(f) ** PS.MERCADO.poder - 1) < 1e-9);
 });

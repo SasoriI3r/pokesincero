@@ -1,6 +1,6 @@
 # PokeSincero
 
-Ajuda a escolher o que comprar no Mercado da Comunidade do [pokeidle.io](https://pokeidle.io): força real, custo até a forma final e Poder por gema.
+Ajuda a escolher o que comprar no Mercado da Comunidade do [pokeidle.io](https://pokeidle.io): força real, custo até a forma final e custo-benefício.
 
 - **Versus**: duas ofertas lado a lado. Cole o “Copiar p/ ChatGPT” (Ctrl+V), informe o preço e veja qual comprar e o preço de equilíbrio.
 - **Ofertas**: lista de anúncios com orçamento, gráfico de custo × Poder e aviso do que descartar.
@@ -17,6 +17,7 @@ Site estático, sem etapa de build. Basta abrir o `index.html`.
 | Arquivo | O que tem |
 |---|---|
 | `js/dados.js` | Espécies, stats base, ataque usado, lendários e evoluções |
+| `js/mercado.js` | Curva de preços do mercado, com a data dos dados |
 | `js/nucleo.js` | Fórmulas, leitura do texto do jogo e validação das fichas (sem DOM) |
 | `js/app.js` | Interface |
 | `css/estilo.css` | Visual |
