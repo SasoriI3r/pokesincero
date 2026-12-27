@@ -33,7 +33,8 @@
   { const t = conf.itens || {}; conf.itens = {}; for (const k in PS.ITENS.itens) if (Number.isFinite(t[k])) conf.itens[k] = PS.limitar(t[k], 0, 1e9); }
   conf.coins = PS.num(conf.coins, 1, 1e12, PS.ITENS.coinsPorGema);
   conf.level = PS.num(conf.level, 0, 1e6, PS.ITENS.level); conf.duelo = conf.duelo ? Math.round(PS.num(conf.duelo, 1, LEVEL_MAX, 1)) : null; delete conf.alvo;
-  for (const k of ['compra', 'venda']) conf[k] = PS.num(conf['f_' + k], 0.05, 3, PS.MERCADO[k]);
+  { const a = conf.ajuste || {}; conf.ajuste = { compra: PS.num(a.compra, 0.2, 4, 1), venda: PS.num(a.venda, 0.2, 4, 1), piso: a.piso ? PS.num(a.piso, 20, 1e5, 0) : 0 }; } // correções medidas pelo PokeGarimpo nas vendas reais
+  for (const k of ['compra', 'venda', 'f_compra', 'f_venda']) delete conf[k];
   delete conf.pedras; delete conf.base0;
   const nivelDuelo = () => conf.duelo || Math.max(F.A.lv, F.B.lv); // sem escolha, o mais baixo sobe até o mais alto
   const definirDuelo = v => { conf.duelo = v ? Math.min(v, LEVEL_MAX) : null; conf.base = 'igual'; };
@@ -161,7 +162,7 @@
       $('selo' + k).textContent = [f.sp !== n ? f.sp : '', exemplo ? 'exemplo' : auto[k] ? 'a melhor versão possível' : ''].filter(Boolean).map(t => '· ' + t).join(' ');
       $('tipos' + k).innerHTML = selo(f) + tipos(n);
       $('custo' + k).innerHTML = P[k] ? `<span class="nv n${P[k].nivel}">${P[k].rotulo}</span> ${P[k].lucro > 0 ? `Vendendo, sobram <b>${redondo(P[k].lucro)}</b> gemas` : P[k].nivel === 1 ? 'Acima do preço justo de venda' : 'Dentro do preço justo'}${f.moeda === 'c' ? ` · ${int(P[k].gemas)} gemas` : ''}` : 'Coloque o preço para saber se compensa.';
-      $('fatos' + k).innerHTML = [['Nota sincera', notaTag(R[k], true)], ['Nota do jogo', tagJogo(R[k].jogo)], ['Força', tagForca(f, true)], ['Potência', 'P' + f.p], ['Qualidade', f3(f.q)], ['IV', f.iv.reduce((x, y) => x + y) + '<small>/192</small>'], ['Level', cor(corLv(f.lv), int(f.lv)) + (nivel(k) !== f.lv ? `<small title="Poder e HP de combate calculados neste level"> → ${int(nivel(k))}</small>` : '')]].map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('');
+      $('fatos' + k).innerHTML = [['Nota sincera', notaTag(R[k], true)], ['Nota do jogo', tagJogo(R[k].jogo)], ['Força', tagForca(f, true) + (J[k].banguela ? '<em class="bang" title="Pouca Força para a versão dele: quase ninguém compra">banguela</em>' : '')], ['Potência', 'P' + f.p], ['Qualidade', f3(f.q)], ['IV', f.iv.reduce((x, y) => x + y) + '<small>/192</small>'], ['Level', cor(corLv(f.lv), int(f.lv)) + (nivel(k) !== f.lv ? `<small title="Poder e HP de combate calculados neste level"> → ${int(nivel(k))}</small>` : '')]].map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('');
       $('luta' + k).innerHTML = [['HP de combate', L[k].hp], ['Poder PvE', L[k].pve], ['Poder PvP', L[k].pvp]].map(([t, v]) => `<div title="${int(v)}, no level ${int(nivel(k))}"><dt>${t}</dt><dd>${grande(v)}</dd></div>`).join('');
       const inv = itens(f).filter(x => x.conta), total = inv.reduce((t, x) => t + x.total, 0) + (f.extra || 0), chE = [ch, f.sp].join();
       $('inv' + k).innerHTML = !inv.length && !f.extra ? '' : `<p>Investimento total<b>${int(total)}<small> gemas</small></b></p><div>${inv.map(x => { const d = `${x.qtd > 1 ? x.qtd + '× ' : ''}${x.nome}: ${int(x.total)} gemas`; return x.k === 'level' ? `<span title="${esc(d)}">Nv ${int(duelo)}</span>` : `<i>${icone(x.k, f, d)}${x.qtd > 1 ? `<em>${x.qtd}</em>` : ''}</i>`; }).join('')}${f.extra ? `<span title="Outros gastos: ${int(f.extra)} gemas">+${int(f.extra)}</span>` : ''}</div>`;
@@ -226,6 +227,7 @@
     for (const k of LADOS) {
       const j = J[k], p = P[k];
       if (p) l.push(`${lado(k)} por ${int(p.gemas)}: ${p.gemas <= j.compra ? 'abaixo do preço justo de compra. Bom para comprar' : p.gemas <= j.venda ? 'dentro do preço justo. Dá para negociar até <strong>' + redondo(j.compra) + '</strong>' : 'acima do preço justo de venda. Está caro'}.`);
+      if (j.banguela) l.push(`O ${lado(k)} é banguela: tem pouca Força.${F[k].sh ? ' Por ser shiny ainda sai, mas por bem menos.' : F[k].p === 5 ? ' Só compensa muito barato, porque é difícil de revender.' : ' Normal assim quase ninguém compra: o investimento é o mesmo de um P5.'}`);
       l.push(`Anúncios como o ${lado(k)} pedem de <strong>${redondo(j.de)} a ${redondo(j.ate)}</strong>.${j.level >= 50 ? ` Só o level dele vale <strong>${redondo(j.level)}</strong>.` : ''}`);
     }
     const m = (n, x, y) => Math.abs(x / y - 1) < 5e-4 ? `${n}: iguais.` : `${n}: ${lado(x > y ? 'A' : 'B')} na frente por ${pct(Math.max(x, y) / Math.min(x, y) - 1)}.`;
@@ -282,7 +284,7 @@
   /* preços vindos da extensão: média das vendas das últimas 48 h */
   function lerPrecos(t) {
     t = String(t || '').trim(); if (!t.startsWith('pokegarimpo-itens:')) return false;
-    try { const o = JSON.parse(decodeURIComponent(t.slice(18))), n = Object.keys(PS.ITENS.itens).filter(k => Number(o.p && o.p[k]) > 0), v = Number(o.c) || 0; if (!n.length && !v) throw 0; if (v) { conf.f_compra = conf.compra = PS.limitar(v, 0.05, 3); conf.f_venda = conf.venda = PS.limitar(Number(o.v) || v * 1.5, 0.05, 3); } for (const k of n) conf.itens[k] = Math.round(PS.limitar(Number(o.p[k]), 1, 1e9)); if (n.length) conf.itensEm = 'média de 48 h em ' + new Date(Number(o.em) || Date.now()).toLocaleDateString('pt-BR'); mudouConf(); toast([n.length && `Preços de ${n.length} itens atualizados`, v && 'preço justo ajustado pelas vendas reais'].filter(Boolean).join(' e ') + '.'); return true; }
+    try { const o = JSON.parse(decodeURIComponent(t.slice(18))), n = Object.keys(PS.ITENS.itens).filter(k => Number(o.p && o.p[k]) > 0), v = Number(o.mc) || 0, ps = Number(o.ps) || 0; if (!n.length && !v && !ps) throw 0; if (v) { conf.ajuste.compra = PS.limitar(v, 0.2, 4); conf.ajuste.venda = PS.limitar(Number(o.mv) || v, 0.2, 4); } if (ps) conf.ajuste.piso = PS.limitar(ps, 20, 1e5); for (const k of n) conf.itens[k] = Math.round(PS.limitar(Number(o.p[k]), 1, 1e9)); if (n.length) conf.itensEm = 'média de 48 h em ' + new Date(Number(o.em) || Date.now()).toLocaleDateString('pt-BR'); mudouConf(); toast([n.length && `Preços de ${n.length} itens atualizados`, (v || ps) && 'preço justo ajustado pelo mercado de hoje'].filter(Boolean).join(' e ') + '.'); return true; }
     catch { toast('Esse código de preços não é válido.'); return true; }
   }
   function precosDosItens() {
@@ -290,7 +292,7 @@
     d.innerHTML = `<form method="dialog"><div class="cab"><h2 id="dlgT">Preços dos itens, em gemas</h2><button class="bt" value="">Fechar</button></div><p class="nota">Item pronto, feito com 10 fragmentos. O level segue a XP do jogo: Nv 2.000 custa 8 vezes o Nv 1.000, e Nv 5.000, 125 vezes. Para usar a média das últimas 48 h, copie em PokeGarimpo > Ajustes > Preços e aprendizado e cole aqui com Ctrl+V.</p>
       <div class="itens">${Object.entries(PS.ITENS.itens).map(([k, x]) => `<label>${x.nome}<input type="text" inputmode="numeric" data-item="${k}" value="${int(PS.precoItem(k, conf))}"></label>`).join('')}<label>1 gema em coins<input type="text" inputmode="numeric" data-coins value="${int(conf.coins)}"></label><label>Upar até o Nv 1.000<input type="text" inputmode="numeric" data-level value="${int(conf.level)}"></label></div><button type="button" class="bt" data-volta>Voltar aos preços de referência</button></form>`;
     d.oninput = ev => { const t = ev.target, v = gemas(t.value, true); if (t.dataset.item) { if (v == null) delete conf.itens[t.dataset.item]; else conf.itens[t.dataset.item] = v; conf.itensEm = 'editados por você'; } else if (t.dataset.coins != null) conf.coins = v || PS.ITENS.coinsPorGema; else if (t.dataset.level != null) conf.level = v ?? PS.ITENS.level; mudouConf(); };
-    d.querySelector('[data-volta]').onclick = () => { conf.itens = {}; conf.itensEm = ''; conf.coins = PS.ITENS.coinsPorGema; conf.level = PS.ITENS.level; for (const k of ['compra', 'venda']) { delete conf['f_' + k]; conf[k] = PS.MERCADO[k]; } mudouConf(); d.close(''); };
+    d.querySelector('[data-volta]').onclick = () => { conf.itens = {}; conf.itensEm = ''; conf.coins = PS.ITENS.coinsPorGema; conf.level = PS.ITENS.level; conf.ajuste = { compra: 1, venda: 1, piso: 0 }; mudouConf(); d.close(''); };
     d.onclose = () => { d.oninput = null; }; d.returnValue = ''; d.showModal();
   }
 

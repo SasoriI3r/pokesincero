@@ -93,7 +93,7 @@ label,legend{color:var(--fraco);font-size:14px}label>input,label>select,label>te
 .arte img{width:100%;height:250px;filter:drop-shadow(0 14px 10px #0006);animation:entra .45s cubic-bezier(.2,.9,.3,1)}
 .canto.a .arte img{scale:-1 1}
 @keyframes entra{from{opacity:0;translate:0 18px}}
-.fatos>div:first-child{grid-column:1/-1}.fatos .nt{font-size:20px}
+.fatos>div:first-child{grid-column:1/-1}.bang{margin-left:6px;padding:1px 7px;border-radius:4px;background:#ffa48f;color:#12151b;font:600 13px/1.4 var(--corpo);vertical-align:3px}.fatos .nt{font-size:20px}
 .fatos{display:grid;grid-template-columns:repeat(2,auto);justify-content:start;gap:6px 22px;margin:4px 0 0}
 .fatos dt{font-size:13px;opacity:.86}.fatos .q{min-width:0;padding:1px 9px;font:700 27px/1.1 var(--titulo)}.fatos dd{margin:0;font:700 23px/1.05 var(--titulo);font-variant-numeric:tabular-nums}.fatos small{font-size:15px;font-weight:600;opacity:.86}
 .placar{z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px 30px}

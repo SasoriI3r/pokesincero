@@ -175,3 +175,13 @@ test('cor da Força: cinza no Mín e rosa no Máx de cada espécie e versão', (
   const [a] = PS.faixaForca('Rampardos', 'P5'); assert.ok(PS.corForca('Rampardos', 'P5', a + 300) > PS.corForca('Rampardos', 'S', a + 300)); // o mesmo número vale menos numa versão mais forte
   assert.ok(PS.REFERENCIAS.every(r => / (Mín|Máx)$/.test(r.nome)));
 });
+test('banguela: mesma soma de stats, menos Força, vale bem menos; o Normal é medido na régua do P5', () => {
+  const b = { sp: 'Charmander', alvo: 'Mega Charizard Y', p: 5, q: 1.3, sh: 0, r: Array(6).fill(0), lv: 100 }, fraco = { ...b, iv: [30, 10, 30, 1, 30, 10] }, forte = { ...b, iv: [16, 10, 16, 32, 16, 10] };
+  assert.ok(PS.posicaoForca(forte) > PS.posicaoForca(fraco) + 0.1); assert.ok(PS.precoJusto(forte).venda > PS.precoJusto(fraco).venda * 1.3);
+  assert.ok(PS.banguela({ ...b, p: 1, q: 1, iv: Array(6).fill(16) })); assert.ok(!PS.banguela({ ...b, q: 1.8, iv: Array(6).fill(32) }));
+});
+test('Normal Nv 1.000 sai por uns 8, shiny nunca abaixo do piso, e o piso do dia manda', () => {
+  const f = { sp: 'Pidgey', p: 1, q: 1, sh: 0, iv: Array(6).fill(16), r: Array(6).fill(0), lv: 1000 }; f.alvo = PS.melhorAlvo(f);
+  const v = PS.precoJusto(f).venda * 8; assert.ok(v > 50 && v < 110, v); assert.equal(PS.precoJusto({ ...f, sh: 1, lv: 1, q: 0.8, iv: Array(6).fill(1) }).venda, 400); assert.equal(PS.precoJusto({ ...f, sh: 1, lv: 1, q: 0.8, iv: Array(6).fill(1) }, { ajuste: { piso: 320 } }).venda, 320);
+  assert.equal(PS.liquido(100000), 92360); // print do jogo
+});
