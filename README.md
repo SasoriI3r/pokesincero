@@ -4,6 +4,7 @@ Ajuda a escolher o que comprar no Mercado da Comunidade do [pokeidle.io](https:/
 
 - **Versus**: cole o “Copiar p/ ChatGPT” (Ctrl+V). O outro lado vira o mesmo Pokémon, na mesma forma final, até você colar outra ficha.
 - **Nota sincera**: de 0,0 a 10,0 dentro da categoria (Normal, P5, Shiny ou Shiny P5). Conta Força, HP, DEF e SP.DEF.
+- **Nível do duelo**: Poder e HP de combate dos dois no mesmo level. Por padrão, o do mais alto.
 - **Compra e Venda**: até quanto pagar e quanto dá para pedir, em gemas e coins, já com o level.
 - **Full Build**: quanto falta investir em pedras, TM AoE, Z-Move e level. É informação, não muda os preços justos.
 - **Ofertas**: lista de anúncios com orçamento, gráfico e aviso do que descartar.

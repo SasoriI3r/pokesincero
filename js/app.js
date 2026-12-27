@@ -32,16 +32,18 @@
   conf.build = { evo: true, mega: true, aoe: true, zm: true, lv: true, ...(conf.build || {}) };
   { const t = conf.itens || {}; conf.itens = {}; for (const k in PS.ITENS.itens) if (Number.isFinite(t[k])) conf.itens[k] = PS.limitar(t[k], 0, 1e9); }
   conf.coins = PS.num(conf.coins, 1, 1e12, PS.ITENS.coinsPorGema);
-  conf.level = PS.num(conf.level, 0, 1e6, PS.ITENS.level); conf.alvo = conf.alvo ? Math.round(PS.num(conf.alvo, 1, LEVEL_MAX, 1)) : null;
+  conf.level = PS.num(conf.level, 0, 1e6, PS.ITENS.level); conf.duelo = conf.duelo ? Math.round(PS.num(conf.duelo, 1, LEVEL_MAX, 1)) : null; delete conf.alvo;
   for (const k of ['compra', 'venda']) conf[k] = PS.num(conf['f_' + k], 0.05, 3, PS.MERCADO[k]);
   delete conf.pedras; delete conf.base0;
-  const alvoLevel = () => conf.alvo || Math.max(F.A.lv, F.B.lv); // sem escolha, os dois vão até o maior level do versus
-  const itens = f => PS.itensDoBuild(f, { ...conf, alvoLv: alvoLevel() });
+  const nivelDuelo = () => conf.duelo || Math.max(F.A.lv, F.B.lv); // sem escolha, o mais baixo sobe até o mais alto
+  const definirDuelo = v => { conf.duelo = v ? Math.min(v, LEVEL_MAX) : null; conf.base = 'igual'; };
+  const itens = f => PS.itensDoBuild(f, { ...conf, alvoLv: nivelDuelo() });
   const formaDe = ler('ps:formas', {}) || {};   // última forma final escolhida no pop-up, por espécie anunciada
 
   function carregar() {
     const h = location.hash.split('?')[1], q = h && new URLSearchParams(h);
     const a = q && PS.deLink(q.get('a')), b = q && PS.deLink(q.get('b'));
+    if (a && b) conf.duelo = q.get('n') ? Math.round(PS.num(q.get('n'), 1, LEVEL_MAX, 1)) : null;
     if (a && b) { F.A = a; F.B = b; auto.A = auto.B = false; exemplo = false; return; }
     const s = ler('ps:duelo', null), sa = s && PS.sanear(s.A), sb = s && PS.sanear(s.B);
     if (sa && sb) { F.A = sa; F.B = sb; Object.assign(auto, { A: !!s.auto?.A, B: !!s.auto?.B }); exemplo = false; return; }
@@ -141,19 +143,21 @@
 
   /* ---------- desenho do duelo ---------- */
   function desenhar() {
-    const igual = conf.base === 'igual', nivel = k => (igual ? 100 : F[k].lv);
+    const igual = conf.base === 'igual', duelo = nivelDuelo(), nivel = k => (igual ? duelo : F[k].lv);
     const R = {}; for (const k of LADOS) R[k] = PS.avaliar({ ...F[k], lv: nivel(k) });
     const a = R.A, b = R.B, J = {}, P = {}, L = {}, Q = {};
-    for (const k of LADOS) { J[k] = PS.precoJusto(F[k], conf); L[k] = PS.luta(F[k]); Q[k] = PS.forca100(F[k]); const g = PS.emGemas(F[k], conf); P[k] = g ? { gemas: g, ...PS.julgarPreco(g, J[k].compra, J[k].venda) } : null; }
+    for (const k of LADOS) { J[k] = PS.precoJusto(F[k], conf); L[k] = PS.luta({ ...F[k], lv: nivel(k) }); Q[k] = PS.forca100(F[k]); const g = PS.emGemas(F[k], conf); P[k] = g ? { gemas: g, ...PS.julgarPreco(g, J[k].compra, J[k].venda) } : null; }
     marcar('base', conf.base);
+    { const n = $('nivelDuelo'); if (n !== document.activeElement) n.value = int(duelo); n.style.width = Math.max(4, n.value.length) + 2.5 + 'ch'; $('nivelAuto').hidden = !conf.duelo;
+      $('nivelTexto').textContent = !igual ? 'Desligado: cada um no level atual.' : conf.duelo ? 'Os dois neste level.' : F.A.lv === F.B.lv ? 'Os dois já estão neste level.' : `O ${F.A.lv < F.B.lv ? 'A' : 'B'} foi igualado ao mais alto.`; }
     for (const k of LADOS) {
       const f = F[k], n = R[k].nome, ch = n + f.sh, el = $('arte' + k);
       $('nome' + k).textContent = n;
       $('selo' + k).textContent = [f.sp !== n ? f.sp : '', exemplo ? 'exemplo' : auto[k] ? 'a melhor versão possível' : ''].filter(Boolean).map(t => '· ' + t).join(' ');
       $('tipos' + k).innerHTML = selo(f) + tipos(n);
       $('custo' + k).innerHTML = P[k] ? `<span class="nv n${P[k].nivel}">${P[k].rotulo}</span> ${P[k].lucro > 0 ? `Vendendo, sobram <b>${redondo(P[k].lucro)}</b> gemas` : P[k].nivel === 1 ? 'Acima do preço justo de venda' : 'Dentro do preço justo'}${f.moeda === 'c' ? ` · ${int(P[k].gemas)} gemas` : ''}` : 'Coloque o preço para saber se compensa.';
-      $('fatos' + k).innerHTML = [['Nota sincera', notaTag(R[k], true)], ['Nota do jogo', tagJogo(R[k].jogo)], ['Força', tagForca(f, true)], ['Potência', 'P' + f.p], ['Qualidade', f3(f.q)], ['IV', f.iv.reduce((x, y) => x + y) + '<small>/192</small>'], ['Level', cor(corLv(f.lv), int(f.lv))]].map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('');
-      $('luta' + k).innerHTML = [['HP de combate', L[k].hp], ['Poder PvE', L[k].pve], ['Poder PvP', L[k].pvp]].map(([t, v]) => `<div title="${int(v)}"><dt>${t}</dt><dd>${grande(v)}</dd></div>`).join('');
+      $('fatos' + k).innerHTML = [['Nota sincera', notaTag(R[k], true)], ['Nota do jogo', tagJogo(R[k].jogo)], ['Força', tagForca(f, true)], ['Potência', 'P' + f.p], ['Qualidade', f3(f.q)], ['IV', f.iv.reduce((x, y) => x + y) + '<small>/192</small>'], ['Level', cor(corLv(f.lv), int(f.lv)) + (nivel(k) !== f.lv ? `<small title="Poder e HP de combate calculados neste level"> → ${int(nivel(k))}</small>` : '')]].map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('');
+      $('luta' + k).innerHTML = [['HP de combate', L[k].hp], ['Poder PvE', L[k].pve], ['Poder PvP', L[k].pvp]].map(([t, v]) => `<div title="${int(v)}, no level ${int(nivel(k))}"><dt>${t}</dt><dd>${grande(v)}</dd></div>`).join('');
       const pedras = PS.itensDoBuild(f, conf).filter(x => x.grupo === 'evo' || x.grupo === 'mega'), ouro = pedras.reduce((t, x) => t + x.total, 0), chE = [ch, f.sp, ouro].join();
       if (el.dataset.ch !== chE) {
         el.dataset.ch = chE; el.classList.toggle('evolui', f.sp !== n); $('canto' + k).style.setProperty('--t', `var(--t-${especies.get(n).tipos[0]})`);
@@ -181,7 +185,7 @@
     { const x = $('l-sinc'); x.querySelector('.v.a').innerHTML = notaTag(a); x.querySelector('.v.b').innerHTML = notaTag(b); if (a.cat.cat !== b.cat.cat || a.nome !== b.nome) { x.dataset.g = ''; x.querySelector('small').textContent = 'cada um na sua categoria'; } }
     for (const k of ['compra', 'venda']) linha(k, J.A[k], J.B[k], redondo, Math.max(J.A[k], J.B[k]), { pct: 1 });
     for (const k of ['hp', 'pve', 'pvp']) linha(k, L.A[k], L.B[k], grande, Math.max(L.A[k], L.B[k]), { pct: 1 });
-    linha('forca', a.poder.forca, b.poder.forca, int, Math.max(a.poder.forca, b.poder.forca), { pct: 1 }); if (igual) for (const [q, k] of [['.v.a', 'A'], ['.v.b', 'B']]) $('l-forca').querySelector(q).innerHTML = tagForca(F[k]);
+    linha('forca', Q.A, Q.B, int, Math.max(Q.A, Q.B), { pct: 1 }); for (const [q, k] of [['.v.a', 'A'], ['.v.b', 'B']]) $('l-forca').querySelector(q).innerHTML = tagForca(F[k]);
     linha('res', a.poder.resistencia, b.poder.resistencia, int, Math.max(a.poder.resistencia, b.poder.resistencia), { pct: 1 });
     const mx = Math.max(...a.lv, ...b.lv), fora = (r, i) => i === 5 || ((i === 1 || i === 3) && !r.ataque.includes(i));
     STATS.forEach((_, i) => linha('s' + i, a.lv[i], b.lv[i], int, mx, { ia: F.A.iv[i], ib: F.B.iv[i], pct: 1, fora: fora(a, i) && fora(b, i) }));
@@ -219,7 +223,7 @@
       l.push(`Anúncios como o ${lado(k)} pedem de <strong>${redondo(j.de)} a ${redondo(j.ate)}</strong>.${j.level >= 50 ? ` Só o level dele vale <strong>${redondo(j.level)}</strong>.` : ''}`);
     }
     const m = (n, x, y) => Math.abs(x / y - 1) < 5e-4 ? `${n}: iguais.` : `${n}: ${lado(x > y ? 'A' : 'B')} na frente por ${pct(Math.max(x, y) / Math.min(x, y) - 1)}.`;
-    l.push(m('Força', a.poder.forca, b.poder.forca), m('Resistência', a.poder.resistencia, b.poder.resistencia));
+    l.push(m('Força', PS.forca100(F.A), PS.forca100(F.B)), m('Resistência', a.poder.resistencia, b.poder.resistencia));
     const pa = PS.poder100(F.A), pb = PS.poder100(F.B), fr = pa > pb ? 'A' : 'B', fc = outro(fr), lv = PS.levelDeEmpate(F[fr], F[fc]);
     if (Math.abs(pa / pb - 1) > 5e-4) l.push(`Com o ${lado(fc)} no level ${int(F[fc].lv)}, o ${lado(fr)} já iguala o conjunto dele no level <strong>${int(lv)}</strong>.`);
     const ign = r => `${esc(r.nome)} ataca com ${{ A: 'ATK', S: 'SP.ATK', AS: 'ATK e SP.ATK' }[especies.get(r.nome).ataque]}`;
@@ -257,7 +261,7 @@
 
   /* ---------- Full Build: o que entra no custo ---------- */
   function barraBuild() {
-    const gs = Object.keys(GRUPOS), ligados = gs.filter(g => conf.build[g]), full = ligados.length === gs.length, P = k => PS.precoItem(k, conf), alvo = alvoLevel();
+    const gs = Object.keys(GRUPOS), ligados = gs.filter(g => conf.build[g]), full = ligados.length === gs.length, P = k => PS.precoItem(k, conf), alvo = nivelDuelo();
     const total = k => { const l = itens(F[k]).filter(x => x.conta), t = l.reduce((s, x) => s + x.total, 0) + (F[k].extra || 0); return `<div class="tot ${k.toLowerCase()}"><small>Investir no ${k}</small><b>${int(t)}</b><span>${l.map(x => `${x.qtd > 1 ? x.qtd + '× ' : ''}${x.nome} (${int(x.total)})`).join(' + ') || (ligados.length ? 'não falta nada' : 'nenhum item ligado')}</span></div>`; };
     const html = v => `<label class="chave"><input type="checkbox" data-full ${full ? 'checked' : ''}><span></span><b>Full Build</b></label>
       ${Object.entries(GRUPOS).map(([g, [n, ks]]) => `<button type="button" data-g="${g}" aria-pressed="${conf.build[g]}">${n}<small>${g === 'lv' ? 'até' : ks.map(k => int(P(k))).join(' / ')}</small></button>`).join('')}<input class="ate" type="text" inputmode="numeric" data-alvo aria-label="Upar até o level" title="Upar os dois até este level. Vazio: o maior dos dois" value="${int(alvo)}">
@@ -266,7 +270,7 @@
   }
   const mudouConf = () => { gravar('ps:conf', conf); LADOS.forEach(preencher); desenhar(); if (tela === 'ofertas') ofertas(); };
   for (const e of document.querySelectorAll('.build')) {
-    e.addEventListener('change', ev => { if (ev.target.dataset.alvo != null) { const v = gemas(ev.target.value); conf.alvo = v ? Math.min(v, LEVEL_MAX) : null; delete e.dataset.h; return mudouConf(); } if (ev.target.dataset.full == null) return; for (const g in GRUPOS) conf.build[g] = ev.target.checked; mudouConf(); });
+    e.addEventListener('change', ev => { if (ev.target.dataset.alvo != null) { const v = gemas(ev.target.value); definirDuelo(v); delete e.dataset.h; return mudouConf(); } if (ev.target.dataset.full == null) return; for (const g in GRUPOS) conf.build[g] = ev.target.checked; mudouConf(); });
     e.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.g) { conf.build[b.dataset.g] = !conf.build[b.dataset.g]; mudouConf(); } else precosDosItens(); });
   }
   /* preços vindos da extensão: média das vendas das últimas 48 h */
@@ -411,12 +415,17 @@
     d.querySelector('[aria-current]')?.focus();
   }
   $('dlg').addEventListener('click', ev => { if (ev.target === $('dlg')) $('dlg').close(''); });
+  $('nivelDuelo').addEventListener('input', ev => { definirDuelo(gemas(ev.target.value)); mudouConf(); });
+  $('nivelDuelo').addEventListener('focus', ev => ev.target.select());
+  $('nivelDuelo').addEventListener('blur', () => desenhar());
+  $('nivelDuelo').addEventListener('keydown', ev => { if (ev.key === 'Enter') ev.target.blur(); });
+  $('nivelAuto').onclick = () => { definirDuelo(null); mudouConf(); };
   $('base').onclick = ev => { if (!ev.target.dataset.l) return; conf.base = ev.target.dataset.l; gravar('ps:conf', conf); desenhar(); if (tela === 'ofertas') ofertas(); };
   $('refLado').onclick = ev => { if (ev.target.dataset.l) { ladoRef = ev.target.dataset.l; desenhar(); } };
 
   /* ---------- link ---------- */
   $('compartilhar').onclick = async () => {
-    const u = location.href.split('#')[0] + '#duelo?' + new URLSearchParams({ a: PS.paraLink(F.A), b: PS.paraLink(F.B) });
+    const u = location.href.split('#')[0] + '#duelo?' + new URLSearchParams({ a: PS.paraLink(F.A), b: PS.paraLink(F.B), ...(conf.duelo ? { n: conf.duelo } : {}) });
     try { await navigator.clipboard.writeText(u); toast('Link copiado. Quem abrir vê esta mesma comparação.'); }
     catch { prompt('Copie o link da comparação:', u); }
   };
@@ -490,7 +499,7 @@
     for (const id of ['exportar', 'ajustes', 'painelOfertas']) $(id).hidden = vazio;
     $('semOfertas').hidden = !vazio;
     if (vazio) return;
-    const l = PS.analisarOfertas(box.map((f, i) => { const r = PS.avaliar({ ...f, lv: 100 }), g = PS.emGemas(f, conf), pj = PS.precoJusto(f, conf); return { f, i, r, poder: r.poder.geral, custo: g, pj, forca: PS.forca100(f), luta: PS.luta(f), itens: PS.itensDoBuild(f, { ...conf, alvoLv: conf.alvo || 0 }).reduce((t, x) => t + (x.conta ? x.total : 0), 0) + (f.extra || 0), n: g ? { ...PS.julgarPreco(g, pj.compra, pj.venda), razao: pj.compra / g } : null }; }));
+    const l = PS.analisarOfertas(box.map((f, i) => { const r = PS.avaliar({ ...f, lv: 100 }), g = PS.emGemas(f, conf), pj = PS.precoJusto(f, conf); return { f, i, r, poder: r.poder.geral, custo: g, pj, forca: PS.forca100(f), luta: PS.luta(f), itens: PS.itensDoBuild(f, { ...conf, alvoLv: conf.duelo || 0 }).reduce((t, x) => t + (x.conta ? x.total : 0), 0) + (f.extra || 0), n: g ? { ...PS.julgarPreco(g, pj.compra, pj.venda), razao: pj.compra / g } : null }; }));
     const o = $('ordBox').value, val = x => (o === 'forca' ? x.forca : o === 'nota' ? x.r.cat.nota : o === 'mil' ? (x.n ? x.n.razao : -1) : x.custo == null ? -Infinity : -x.custo);
     l.sort((x, y) => val(y) - val(x)).forEach((x, i) => (x.pos = i + 1));
     const cabe = x => x.custo != null && (conf.orcamento == null || x.custo <= conf.orcamento), ok = l.filter(cabe);
