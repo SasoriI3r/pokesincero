@@ -191,3 +191,8 @@ test('preço de Normal e P5 segue as vendas reais e não dispara nos mais fortes
   const m = PS.precoJusto({ ...b, p: 5, q: 1.8, iv: Array(6).fill(32) }); assert.ok(m.venda > 3000 && m.venda < 8000, m.venda); // vendas reais de P5 raramente passam disso
   for (const p of [1, 4, 5]) for (const q of [0.8, 1.2, 1.8]) for (const lv of [1, 1000, 6000]) { const j = PS.precoJusto({ ...b, p, q, lv, iv: Array(6).fill(16) }); assert.ok(j.compra < j.venda && j.venda < j.pede); }
 });
+test('precos.json, que a extensão baixa, é a mesma tabela do site', () => {
+  const t = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '../precos.json'), 'utf8'));
+  assert.deepEqual(t.mercado, JSON.parse(JSON.stringify(globalThis.PS_MERCADO)), 'rode: node ferramentas/precos.js'); assert.deepEqual(t.itens, JSON.parse(JSON.stringify(globalThis.PS_ITENS)));
+  assert.ok(t.v === 1 && t.rev > 2026122700); for (const l of [t.meta.pvp, t.meta.hunt]) for (const n of Object.keys(l)) assert.ok(PS.especies.has(n), n);
+});

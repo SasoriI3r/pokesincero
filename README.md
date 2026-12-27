@@ -20,6 +20,7 @@ Site estático, sem etapa de build. Basta abrir o `index.html`.
 |---|---|
 | `js/dados.js` | Espécies, stats base, ataque usado, lendários e evoluções |
 | `js/mercado.js` | Modelo de preço (força e level) e preços dos itens de build, com a data dos dados |
+| `precos.json` | A mesma tabela em JSON, com a lista de META, gerada por `ferramentas/precos.js` |
 | `js/nucleo.js` | Fórmulas, leitura do texto do jogo e validação das fichas (sem DOM) |
 | `js/app.js` | Interface |
 | `css/estilo.css` | Visual |

@@ -16,4 +16,5 @@ Continua precisando de confirmação: apagar dados ou histórico e mudar configu
 - O repositório é público. Não suba CSVs do mercado (têm nicks de vendedores) nem o código da extensão PokeGarimpo.
 - Desde 27/12/2026 os termos do pokeidle.io proíbem automação de fora do jogo. A extensão só pode ler a tela: nada de clicar, buscar, comprar ou mandar comandos. Releia pokeidle.io/terms antes de cada versão dela.
 - O manual do projeto (regras, preços, META, o que foi aprovado e reprovado) é particular: artefato “Manual PokeSincero e PokeGarimpo” do dono.
-- `js/dados.js`, `js/mercado.js` e `js/nucleo.js` também são usados pela extensão: mudou aqui, avise que ela precisa de versão nova.
+- `precos.json` é a tabela de preços e META que a extensão baixa sozinha. Mudou `js/mercado.js`? Rode `node ferramentas/precos.js` e publique: não precisa de versão nova da extensão. A lista de META se edita no próprio `precos.json`; depois rode com `--meta`.
+- `js/dados.js` e `js/nucleo.js` também são usados pela extensão: mudou aqui, avise que ela precisa de versão nova.
