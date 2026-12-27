@@ -78,11 +78,16 @@
   };
   document.addEventListener('error', ev => { // tenta a próxima versão da arte; se nenhuma existir, some sem quebrar o layout
     const i = ev.target;
+    if (i.tagName === 'IMG' && i.dataset.sigla) return i.replaceWith(Object.assign(document.createElement('span'), { textContent: i.dataset.sigla, title: i.title })); // ícone fora do ar: fica a sigla
     if (i.tagName !== 'IMG' || i.dataset.resto == null) return;
     const [u, ...resto] = i.dataset.resto.split(' ');
     i.dataset.resto = resto.join(' ');
     if (u) i.src = u; else i.style.visibility = 'hidden';
   }, true);
+  /* ícones dos itens, direto do servidor do jogo */
+  const ITENS_IMG = 'https://pokeidle.io/img/itens/', SIGLA = { shinyStone: 'SS', mega: 'Mega', megaShiny: 'Mega ✦', aoe: 'AoE', zm: 'Z' };
+  const imagemDoItem = (k, f) => ({ shinyStone: 'shiny-stone/' + especies.get(f.sp).tipos[0], mega: 'mega/' + PS_PEDRAS[f.alvo], megaShiny: 'mega-shiny/' + PS_PEDRAS[f.alvo], aoe: 'zmove/aoe-disco', zm: 'zmove/' + especies.get(f.alvo).tipos[0] }[k]);
+  const icone = (k, f, dica) => `<img src="${ITENS_IMG}${imagemDoItem(k, f)}.png" alt="${esc(dica)}" title="${esc(dica)}" data-sigla="${SIGLA[k]}" referrerpolicy="no-referrer" decoding="async">`;
   const tipos = nome => especies.get(nome).tipos.map(t => `<span class="tipo" style="--t:var(--t-${t})">${TIPOS[t]}</span>`).join('');
 
   /* ---------- avisos ---------- */
@@ -97,7 +102,7 @@
   /* ---------- montagem do duelo ---------- */
   for (const k of LADOS) {
     const c = k.toLowerCase();
-    $('canto' + k).innerHTML = `<div class="arte" id="arte${k}"></div><div class="quem"><p class="lado">Oferta ${k} <span id="selo${k}"></span></p><h2 id="nome${k}"></h2><div class="tipos" id="tipos${k}"></div>
+    $('canto' + k).innerHTML = `<div class="cena"><div class="inv" id="inv${k}"></div><div class="arte" id="arte${k}"></div></div><div class="quem"><p class="lado">Oferta ${k} <span id="selo${k}"></span></p><h2 id="nome${k}"></h2><div class="tipos" id="tipos${k}"></div>
       <dl class="fatos" id="fatos${k}"></dl><dl class="luta" id="luta${k}"></dl><div class="preco"><label for="preco${k}">Preço do anúncio</label><input id="preco${k}" type="text" inputmode="numeric" placeholder="0" autocomplete="off"><select id="moeda${k}" aria-label="Moeda do preço da oferta ${k}"><option value="g">gemas</option><option value="c">coins</option></select><p id="custo${k}"></p></div>
       <div class="acoes"><button type="button" class="bt cheio" id="colar${k}">Colar ficha</button><button type="button" class="bt" id="evo${k}">Trocar forma final</button><button type="button" class="bt" id="salvar${k}">Salvar oferta</button></div></div>`;
     $('ficha' + k).innerHTML = `<details class="painel editor" id="ed${k}" open><summary><h2>Ficha da oferta ${k}</h2></summary>
@@ -158,10 +163,11 @@
       $('custo' + k).innerHTML = P[k] ? `<span class="nv n${P[k].nivel}">${P[k].rotulo}</span> ${P[k].lucro > 0 ? `Vendendo, sobram <b>${redondo(P[k].lucro)}</b> gemas` : P[k].nivel === 1 ? 'Acima do preço justo de venda' : 'Dentro do preço justo'}${f.moeda === 'c' ? ` · ${int(P[k].gemas)} gemas` : ''}` : 'Coloque o preço para saber se compensa.';
       $('fatos' + k).innerHTML = [['Nota sincera', notaTag(R[k], true)], ['Nota do jogo', tagJogo(R[k].jogo)], ['Força', tagForca(f, true)], ['Potência', 'P' + f.p], ['Qualidade', f3(f.q)], ['IV', f.iv.reduce((x, y) => x + y) + '<small>/192</small>'], ['Level', cor(corLv(f.lv), int(f.lv)) + (nivel(k) !== f.lv ? `<small title="Poder e HP de combate calculados neste level"> → ${int(nivel(k))}</small>` : '')]].map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('');
       $('luta' + k).innerHTML = [['HP de combate', L[k].hp], ['Poder PvE', L[k].pve], ['Poder PvP', L[k].pvp]].map(([t, v]) => `<div title="${int(v)}, no level ${int(nivel(k))}"><dt>${t}</dt><dd>${grande(v)}</dd></div>`).join('');
-      const pedras = PS.itensDoBuild(f, conf).filter(x => x.grupo === 'evo' || x.grupo === 'mega'), ouro = pedras.reduce((t, x) => t + x.total, 0), chE = [ch, f.sp, ouro].join();
+      const inv = itens(f).filter(x => x.conta), total = inv.reduce((t, x) => t + x.total, 0) + (f.extra || 0), chE = [ch, f.sp].join();
+      $('inv' + k).innerHTML = !inv.length && !f.extra ? '' : `<p>Investimento total<b>${int(total)}<small> gemas</small></b></p><div>${inv.map(x => { const d = `${x.qtd > 1 ? x.qtd + '× ' : ''}${x.nome}: ${int(x.total)} gemas`; return x.k === 'level' ? `<span title="${esc(d)}">Nv ${int(duelo)}</span>` : `<i>${icone(x.k, f, d)}${x.qtd > 1 ? `<em>${x.qtd}</em>` : ''}</i>`; }).join('')}${f.extra ? `<span title="Outros gastos: ${int(f.extra)} gemas">+${int(f.extra)}</span>` : ''}</div>`;
       if (el.dataset.ch !== chE) {
         el.dataset.ch = chE; el.classList.toggle('evolui', f.sp !== n); $('canto' + k).style.setProperty('--t', `var(--t-${especies.get(n).tipos[0]})`);
-        el.innerHTML = arte(n, f.sh, 320) + (f.sp === n ? '' : `<div class="evo" title="${esc(f.sp)} evolui para ${esc(n)}${pedras.length ? ': ' + pedras.map(x => (x.qtd > 1 ? x.qtd + '× ' : '') + x.nome).join(' + ') : ''}">${arte(f.sp, f.sh, 120)}<svg viewBox="0 0 100 60" aria-hidden="true"><path d="M4 50C34 52 62 44 80 18"/><path d="M62 21 82 14 88 35"/></svg><p>${ouro ? `<b>${int(ouro)}</b> gemas` : semMega(f.sp, n) ? 'Sem Mega Stone' : 'Só a pedra comum'}<small>para evoluir</small></p></div>`);
+        el.innerHTML = arte(n, f.sh, 320) + (f.sp === n ? '' : `<div class="evo" title="${esc(f.sp)} evolui para ${esc(n)}">${arte(f.sp, f.sh, 120)}<svg viewBox="0 0 100 60" aria-hidden="true"><path d="M4 50C34 52 62 44 80 18"/><path d="M62 21 82 14 88 35"/></svg></div>`);
       }
       $('evo' + k).hidden = PS.destinos(f.sp).length < 2;
       $('canto' + k).classList.toggle('ativo', ativo === k);
@@ -262,9 +268,9 @@
   /* ---------- Full Build: o que entra no custo ---------- */
   function barraBuild() {
     const gs = Object.keys(GRUPOS), ligados = gs.filter(g => conf.build[g]), full = ligados.length === gs.length, P = k => PS.precoItem(k, conf), alvo = nivelDuelo();
-    const total = k => { const l = itens(F[k]).filter(x => x.conta), t = l.reduce((s, x) => s + x.total, 0) + (F[k].extra || 0); return `<div class="tot ${k.toLowerCase()}"><small>Investir no ${k}</small><b>${int(t)}</b><span>${l.map(x => `${x.qtd > 1 ? x.qtd + '× ' : ''}${x.nome} (${int(x.total)})`).join(' + ') || (ligados.length ? 'não falta nada' : 'nenhum item ligado')}</span></div>`; };
+    const total = k => { const l = itens(F[k]).filter(x => x.conta), t = l.reduce((s, x) => s + x.total, 0) + (F[k].extra || 0); return `<div class="tot ${k.toLowerCase()}"><small>Investimento total do ${k}</small><b>${int(t)}</b><span>${l.map(x => `${x.qtd > 1 ? x.qtd + '× ' : ''}${x.nome} (${int(x.total)})`).join(' + ') || (ligados.length ? 'não falta nada' : 'nenhum item ligado')}</span></div>`; };
     const html = v => `<label class="chave"><input type="checkbox" data-full ${full ? 'checked' : ''}><span></span><b>Full Build</b></label>
-      ${Object.entries(GRUPOS).map(([g, [n, ks]]) => `<button type="button" data-g="${g}" aria-pressed="${conf.build[g]}">${n}<small>${g === 'lv' ? 'até' : ks.map(k => int(P(k))).join(' / ')}</small></button>`).join('')}<input class="ate" type="text" inputmode="numeric" data-alvo aria-label="Upar até o level" title="Upar os dois até este level. Vazio: o maior dos dois" value="${int(alvo)}">
+      ${Object.entries(GRUPOS).map(([g, [n, ks]]) => `<button type="button" data-g="${g}" aria-pressed="${conf.build[g]}">${ks.length ? icone(ks[0], { sp: 'Charmander', alvo: 'Mega Charizard Y' }, '') : ''}${n}<small>${g === 'lv' ? 'até' : ks.map(k => int(P(k))).join(' / ')}</small></button>`).join('')}<input class="ate" type="text" inputmode="numeric" data-alvo aria-label="Upar até o level" title="Upar os dois até este level. Vazio: o maior dos dois" value="${int(alvo)}">
       <button type="button" class="bt" data-precos>Preços dos itens</button>${v ? `<div class="tots">${total('A')}${total('B')}</div>` : ''}<small class="pf">Só para você saber o investimento: não muda Compra nem Venda. Itens: ${esc(conf.itensEm || PS.ITENS.fonte + ' de ' + PS.ITENS.ate)}.</small>`;
     for (const e of document.querySelectorAll('.build')) { const x = html(e.closest('#t-duelo')); if (e.dataset.h === x) continue; const cs = 'button,input', foco = e.contains(document.activeElement) ? [...e.querySelectorAll(cs)].indexOf(document.activeElement) : -1; e.dataset.h = x; e.innerHTML = x; e.querySelector('[data-full]').indeterminate = !full && ligados.length > 0; if (foco >= 0) e.querySelectorAll(cs)[foco]?.focus(); }
   }

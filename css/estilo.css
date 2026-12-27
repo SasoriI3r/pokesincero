@@ -88,7 +88,8 @@ label,legend{color:var(--fraco);font-size:14px}label>input,label>select,label>te
 /* fora do fluxo: se ocupasse espaço ao surgir no clique, empurraria os botões */
 .canto{position:relative}.canto.ativo::after{content:"Ctrl+V cola neste lado";grid-area:arte;position:absolute;inset:-4px 0 auto;text-align:center;font-size:14px;color:#ffffffde}
 .canto.sobre,.ficha.sobre .painel{outline:3px dashed var(--sincero);outline-offset:-8px}
-.arte{grid-area:arte;display:grid;place-items:center;min-height:230px}
+.cena{grid-area:arte;min-width:0;padding-top:18px}
+.arte{display:grid;place-items:center;min-height:230px}
 .arte img{width:100%;height:250px;filter:drop-shadow(0 14px 10px #0006);animation:entra .45s cubic-bezier(.2,.9,.3,1)}
 .canto.a .arte img{scale:-1 1}
 @keyframes entra{from{opacity:0;translate:0 18px}}
@@ -108,11 +109,14 @@ label,legend{color:var(--fraco);font-size:14px}label>input,label>select,label>te
 .nv{display:inline-block;padding:1px 9px;border-radius:4px;font-weight:600;color:#12151b;background:var(--normal);white-space:nowrap}.nv.n6{background:var(--sincero)}.nv.n5{background:var(--bom)}.nv.n4{background:#9fd0ff}.nv.n1{background:#ffa48f}
 
 /* pré-evolução virando a forma final */
-.arte.evolui{position:relative;align-content:start;justify-items:end;padding-bottom:64px}.canto.b .arte.evolui{justify-items:start}
-.arte.evolui>img{width:88%;height:225px}
-.evo{position:absolute;left:0;bottom:0;display:flex;align-items:flex-end;gap:2px;text-align:left}.canto .arte .evo img{width:96px;height:96px;animation-delay:.12s}
-.evo svg{position:absolute;left:84px;bottom:52px;width:92px;fill:none;stroke:var(--sincero);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 3px #0008)}.evo path:first-child{stroke-dasharray:10 9;animation:sobe 1s linear infinite}@keyframes sobe{to{stroke-dashoffset:-19}}
-.evo p{padding:4px 9px;border-radius:6px;background:#12151bcc;font-size:14px;line-height:1.15;white-space:nowrap}.evo p b{font:700 20px/1 var(--titulo);color:var(--sincero)}.evo small{display:block;font-size:12px;opacity:.85}
+.arte.evolui{--g:236px;--p:96px;position:relative;display:block;min-height:0;height:calc(var(--g) + var(--p) * .4);margin-top:-14px}
+.arte.evolui>img{position:absolute;right:0;top:0;width:86%;height:var(--g)}
+.canto .arte .evo img{position:absolute;left:0;bottom:0;width:var(--p);height:var(--p);animation-delay:.12s}
+.evo svg{position:absolute;left:calc(var(--p) * .84);bottom:calc(var(--p) * .42);width:calc(var(--p) * .82);fill:none;stroke:var(--sincero);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 3px #000a)}.evo path:first-child{stroke-dasharray:10 9;animation:sobe 1s linear infinite}@keyframes sobe{to{stroke-dashoffset:-19}}
+/* investimento total: os ícones dos itens que faltam, acima da arte */
+.inv:not(:empty){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-bottom:8px;padding:8px 12px;border-radius:8px;background:#12151bb8}.inv p{font-size:14px;line-height:1.2}.inv p b{display:block;font:700 26px/1 var(--titulo);color:var(--sincero)}.inv p small{font-size:15px;color:#ffffffde}
+.inv div{display:flex;flex-wrap:wrap;gap:5px}.inv i,.inv span{position:relative;display:grid;place-items:center;min-width:36px;height:36px;border-radius:6px;background:#ffffff1f;font:700 15px/1 var(--titulo)}.inv span{padding:0 8px}.inv i img{width:28px;height:28px;image-rendering:pixelated}.inv i img[src*="/mega/"],.build img[src*="/mega/"]{scale:1.8}.inv i{overflow:visible}.inv em{position:absolute;right:-3px;bottom:-3px;min-width:16px;padding:2px 3px;border-radius:4px;background:var(--sincero);color:#12151b;font:700 13px/1 var(--titulo);text-align:center}
+.build button[data-g] img{width:20px;height:20px;image-rendering:pixelated}
 
 /* full build */
 .build{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 16px}
@@ -244,7 +248,7 @@ dialog{width:min(780px,calc(100vw - 24px));max-height:88vh;padding:20px;border:0
   .mesa{grid-template-columns:1fr 1fr}.centro{grid-column:1/-1;grid-row:1}
   .ringue{grid-template-columns:minmax(0,1fr) 290px minmax(0,1fr)}.placar{padding-inline:14px}.pl.nota>b{font-size:50px}.pl>b{font-size:25px}.pl>span{min-width:74px;font-size:17px}
   .canto,.canto.b{grid-template-columns:minmax(0,1fr)}.canto{grid-template-areas:"arte" "lado" "nome" "tipos" "fatos" "luta" "preco" "acoes"!important;grid-template-rows:auto}
-  .canto.b .acoes{justify-content:flex-start}.arte{min-height:0}.luta{grid-template-columns:1fr}.luta div{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:6px 9px}.luta div+div{border:0;border-top:1px solid #ffffff2e}.luta dd{font-size:21px}.canto .preco select{flex:1}.arte img{height:200px}
+  .canto.b .acoes{justify-content:flex-start}.arte{min-height:0}.luta{grid-template-columns:1fr}.luta div{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:6px 9px}.luta div+div{border:0;border-top:1px solid #ffffff2e}.luta dd{font-size:21px}.canto .preco select{flex:1}.arte img{height:200px}.arte.evolui{--g:200px;--p:84px;max-width:340px}
 }
 @media(max-width:1000px){.ringue{grid-template-columns:1fr 1fr}.placar{order:3;grid-column:1/-1;padding:18px 8px 6px}.canto{padding:16px!important;margin:0!important;--corte:0px}.placar4{max-width:460px}.melhorar{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){
@@ -253,7 +257,7 @@ dialog{width:min(780px,calc(100vw - 24px));max-height:88vh;padding:20px;border:0
   .topo{flex-wrap:wrap;justify-content:space-between;padding-inline:14px;padding-bottom:0}.abas{order:3;flex:1 0 100%;margin-inline:-14px;padding-inline:8px}.abas a{padding:0 8px;font-size:18px;gap:4px}.abas{gap:0}
   main{padding:12px 14px 32px}h1{font-size:33px}
   .ringue{grid-template-columns:1fr 1fr}
-  .placar{order:3;grid-column:1/-1;padding:18px 8px 6px}.pl.nota>b{font-size:60px}.pl>b{font-size:30px}.arte.evolui>img{height:150px}.canto .arte .evo img{width:62px;height:62px}.evo svg{left:50px;bottom:44px;width:48px}.evo p{padding:3px 6px;font-size:12px;white-space:normal}.evo p b{font-size:17px}.tots{grid-template-columns:1fr}.fatos .q{font-size:22px}
+  .placar{order:3;grid-column:1/-1;padding:18px 8px 6px}.pl.nota>b{font-size:60px}.pl>b{font-size:30px}.arte.evolui{--g:140px;--p:62px}.cena{padding-top:0}.inv:not(:empty){padding:7px 8px}.inv i,.inv span{min-width:31px;height:31px}.inv i img{width:24px;height:24px}.tots{grid-template-columns:1fr}.fatos .q{font-size:22px}
   .canto{padding:14px 14px 18px!important;margin:0!important;gap:6px;--corte:0px}
   .canto.a{border-radius:12px 0 0 12px}.canto h2{font-size:27px}.arte img{height:132px}
   .canto .acoes .bt{flex:1 1 100%;white-space:normal;padding:4px 8px;line-height:1.15}.fatos{gap:4px 14px}.fatos dd{font-size:20px}
