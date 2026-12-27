@@ -25,7 +25,7 @@ test('a ficha real de referência mantém a nota do jogo', () => {
   assert.equal(r.sincera.geral.toFixed(3), '4.653');
 });
 test('toda espécie vai de 0 a 10 nas duas notas', () => {
-  for (const [n, e] of PS.especies) for (const [i, alvo] of [[0, 0], [6, 10]]) {
+  for (const [n, e] of PS.especies) for (const [i, alvo] of [[0, 0], [7, 10]]) {
     const r = PS.avaliar({ ...PS.REFERENCIAS[i], sp: n, alvo: n, lv: 100 });
     assert.ok(Math.abs(r.sincera.geral - alvo) < 1e-9, n);
     assert.equal(r.jogo, e.lendario ? null : alvo, n);
@@ -138,4 +138,16 @@ test('preço de mercado cresce com a 5ª potência da força e só existe onde h
   const m = PS.precoDeMercado(f); assert.ok(m.de < m.valor && m.valor < m.ate && m.conhecida);
   assert.equal(PS.precoDeMercado({ ...f, p: 4 }), null);
   assert.ok(Math.abs(PS.valorDaForca(f) / PS.poder100(f) ** PS.MERCADO.poder - 1) < 1e-9);
+});
+test('Nota sincera ignora SPD e o ataque não usado, e segue a proporção 3-2-1-1', () => {
+  const f = { sp: 'Mega Charizard Y', alvo: 'Mega Charizard Y', p: 5, q: 1.4, sh: 0, iv: [16, 16, 16, 16, 16, 16], r: Array(6).fill(0), lv: 100 }, n = iv => PS.avaliar({ ...f, iv }).cat.nota, b = n(f.iv);
+  assert.equal(n([16, 32, 16, 16, 16, 32]), b); // ATK e SPD no máximo não mudam nada: ela ataca com SP.ATK
+  assert.equal(n([16, 1, 16, 16, 16, 1]), b);
+  for (const i of [0, 2, 3, 4]) assert.ok(n(f.iv.map((v, j) => (j === i ? 32 : v))) > b);
+});
+test('cada categoria vai de 0 a 10 em toda forma', () => {
+  for (const n of PS.especies.keys()) PS.REFERENCIAS.forEach((r, i) => { const c = PS.avaliar({ ...r, sp: n, alvo: n, lv: 1 }).cat; assert.ok(Math.abs(c.nota - (i % 2 ? 10 : 0)) < 1e-9, n); assert.equal(c.cat, ['N', 'P5', 'S', 'SP5'][i >> 1]); });
+});
+test('o topo da categoria é coerente', () => {
+  assert.ok(PS.topo('Rampardos', 'P5', 10) <= 0.2); assert.equal(PS.topo('Rampardos', 'P5', -1), 100); assert.ok(PS.topo('Rampardos', 'P5', 6) < PS.topo('Rampardos', 'P5', 3));
 });

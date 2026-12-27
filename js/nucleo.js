@@ -93,9 +93,48 @@
     return min + n * (max - min);
   }
 
+  /* ---------- Nota sincera por categoria ----------
+     Só contam o ataque que a forma usa (peso 3), HP (2), DEF (1) e SP.DEF (1): 7 partes. SPD e o ataque não usado ficam de fora.
+     Cada categoria tem a própria régua: 0,0 é o pior nascimento possível daquela forma na categoria; 10,0, o melhor. */
+  const CATEGORIAS = {
+    N: { nome: 'Normal', curto: 'N', sh: 0, pmin: 1, pmax: 4 }, P5: { nome: 'P5', curto: 'P5', sh: 0, pmin: 5, pmax: 5 },
+    S: { nome: 'Shiny', curto: '✦', sh: 1, pmin: 1, pmax: 4 }, SP5: { nome: 'Shiny P5', curto: '✦P5', sh: 1, pmin: 5, pmax: 5 }
+  };
+  const categoria = f => (f.sh ? (f.p === 5 ? 'SP5' : 'S') : f.p === 5 ? 'P5' : 'N');
+  const ficha = (nome, p, sh, q, iv) => ({ sp: nome, alvo: nome, p, q, sh, iv, r: [0, 0, 0, 0, 0, 0], lv: 100 });
+  const poderDe = f => poder(f.alvo, statsBase(f.alvo, f));
+  const reguas = new Map();
+  function regua(nome, cat) { // [pior, melhor] Poder possível da forma na categoria
+    const k = cat + nome; let r = reguas.get(k);
+    if (!r) { const c = CATEGORIAS[cat]; r = [poderDe(ficha(nome, c.pmin, c.sh, Q_MIN, Array(6).fill(1))), poderDe(ficha(nome, c.pmax, c.sh, Q_MAX, Array(6).fill(IV_MAX)))]; reguas.set(k, r); }
+    return r;
+  }
+  function notaCategoria(nome, f, p = poder(nome, statsBase(nome, f))) {
+    const cat = categoria(f), [a, b] = regua(nome, cat);
+    return { cat, nota: limitar(10 * (p - a) / (b - a), 0, 10) };
+  }
+  /* "top 3%": sorteia nascimentos com as chances do próprio jogo e vê quantos são melhores. Uma amostra por categoria e porte da forma. */
+  const CHANCE_Q = [[0.8, 0.9, 5], [0.9, 1, 5], [1, 1.1, 34.03846], [1.1, 1.2, 20], [1.2, 1.3, 10], [1.3, 1.4, 10], [1.4, 1.5, 10], [1.5, 1.6, 5], [1.7, 1.8, 0.67308], [1.8, 1.8, 0.28846]];
+  const CHANCE_P = [0.75, 0.94, 0.99, 1]; // P1 a P4, pela frequência no mercado
+  const amostras = new Map();
+  function topo(nome, cat, nota) {
+    const b = especies.get(nome).base, k = cat + Math.round((b[0] + b[2] + b[4]) / 60); let l = amostras.get(k);
+    if (!l) {
+      let s = 9973; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, c = CATEGORIAS[cat], [lo, hi] = regua(nome, cat); l = new Float32Array(600);
+      for (let i = 0; i < 600; i++) {
+        let x = R() * 100, q = 1; for (const [qa, qb, ch] of CHANCE_Q) { if ((x -= ch) <= 0) { q = qa + R() * (qb - qa); break; } }
+        const y = R(), p = c.pmax === 5 ? 5 : 1 + CHANCE_P.findIndex(v => y <= v);
+        l[i] = 10 * (poderDe(ficha(nome, p, c.sh, q, Array.from({ length: 6 }, () => 1 + Math.floor(R() * 32)))) - lo) / (hi - lo);
+      }
+      l.sort(); amostras.set(k, l);
+    }
+    let a = 0, z = l.length; while (a < z) { const m = (a + z) >> 1; if (l[m] <= nota) a = m + 1; else z = m; }
+    return Math.max(0.1, 100 * (l.length - a) / l.length); // em %
+  }
+
   function avaliar(f) {
     const nome = f.alvo || f.sp, base = statsBase(nome, f), lv = statsNoLevel(nome, f), c = compor(nome, lv);
-    return { nome, base, lv, jogo: notaJogo(nome, base), sincera: notaSincera(nome, base),
+    return { nome, base, lv, jogo: notaJogo(nome, base), sincera: notaSincera(nome, base), cat: notaCategoria(nome, f, poder(nome, base)),
       poder: { geral: poder(nome, base) * f.lv / 100, forca: c.forca, resistencia: c.resistencia },
       soma: lv.reduce((a, b) => a + b, 0), ataque: indicesAtaque(nome) };
   }
@@ -125,7 +164,7 @@
     return /^Mega /.test(f.alvo) && !/^Mega /.test(f.sp) ? (f.sh ? pedras.shiny : pedras.normal) : 0;
   }
   const custo = (f, pedras) => (f.preco == null ? null : f.preco + custoExtra(f, pedras) + (pedras?.plano || 0));
-  const classe = f => (f.sh ? (f.p === 5 ? 'Shiny P5' : 'Shiny') : f.p === 5 ? 'P5' : 'Normal');
+  const classe = f => CATEGORIAS[categoria(f)].nome;
 
   /* O preço não cresce em linha reta: cresce com a 5ª potência da força (ver mercado.js). 10% mais forte vale uns 60% mais.
      Por isso o valor de uma oferta é a força nessa escala, e não "Poder por gema", que sempre favoreceria os fracos. */
@@ -170,7 +209,7 @@
     ['Normal mín.', 'normal', 1, Q_MIN, 1, 0], ['Normal máx.', 'normal', 4, Q_MAX, IV_MAX, 0],
     ['P5 mín.', 'p5', 5, Q_MIN, 1, 0], ['P5 máx.', 'p5', 5, Q_MAX, IV_MAX, 0],
     ['Shiny mín.', 'shiny', 1, Q_MIN, 1, 1], ['Shiny máx.', 'shiny', 4, Q_MAX, IV_MAX, 1],
-    ['Perfeito', 'perfeito', 5, Q_MAX, IV_MAX, 1]
+    ['Shiny P5 mín.', 'shinyp5', 5, Q_MIN, 1, 1], ['Shiny P5 máx.', 'shinyp5', 5, Q_MAX, IV_MAX, 1]
   ].map(([nome, classe, p, q, iv, sh]) => ({ nome, classe, p, q, sh, iv: rep(iv), r: rep(0) }));
 
   const num = (v, a, b, d) => { v = parseFloat(v); return Number.isFinite(v) ? limitar(v, a, b) : d; };
@@ -222,7 +261,7 @@
     const hoje = avaliar(f), usados = [0, ...hoje.ataque, 2, 4], lista = [];
     const por = (nome, de, para, muda) => {
       const nova = avaliar({ ...f, ...muda }), g = nova.poder.geral / hoje.poder.geral - 1;
-      lista.push({ nome, de, para, valor: Math.pow(1 + g, MERCADO.poder) - 1, nota: nova.sincera.geral, dNota: nova.sincera.geral - hoje.sincera.geral, ganho: g, levels: Math.round(f.lv * g) });
+      lista.push({ nome, de, para, valor: Math.pow(1 + g, MERCADO.poder) - 1, nota: nova.cat.nota, cat: nova.cat.cat, ganho: g, levels: Math.round(f.lv * g) });
     };
     const q3 = q => q.toFixed(3).replace('.', ',');
     if (!f.sh) por('Se fosse shiny', 'Normal', 'Shiny', { sh: 1 });
@@ -238,6 +277,6 @@
   }
 
   globalThis.PS = { STATS, LEVEL_TOPO, Q_MIN, Q_MAX, IV_MAX, LEVEL_MAX, REFINO_MAX, REFERENCIAS, especies, acharEspecie, norm, limitar, num,
-    PEDRAS, card, levelPvp, poderDeLuta, custoExtra, custo, classe, valorDaForca, precoDeMercado, MERCADO, decidir, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, melhorAlvo, sanear, paraLink, deLink,
+    PEDRAS, CATEGORIAS, categoria, notaCategoria, regua, topo, card, levelPvp, poderDeLuta, custoExtra, custo, classe, valorDaForca, precoDeMercado, MERCADO, decidir, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, melhorAlvo, sanear, paraLink, deLink,
     lerTexto, melhorias, evolucoes };
 })();
