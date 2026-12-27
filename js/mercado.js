@@ -171,3 +171,6 @@ shinyStone:{nome:'Shiny Stone',frag:70012,preco:840},
 mega:{nome:'Mega Stone',frag:70014,preco:1180},
 megaShiny:{nome:'Mega Shiny Stone',frag:70015,preco:6500}
 }};
+/* Quanto do preço pedido se consegue ao vender. Em 4.144 anúncios de 18 a 26/12/2026 com desfecho conhecido, a 0,4 do pedido uns 60% venderam
+   e, no preço típico pedido, uns 2 em 10. O PokeGarimpo mede isso nas vendas reais, e o site aceita colar. */
+globalThis.PS_MERCADO.venda=0.4;

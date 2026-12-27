@@ -174,8 +174,8 @@
   /* O preço não cresce em linha reta: cresce com a 5ª potência da força (ver mercado.js). 10% mais forte vale uns 60% mais.
      Por isso o valor de uma oferta é a força nessa escala, e não "Poder por gema", que sempre favoreceria os fracos. */
   const MERCADO = globalThis.PS_MERCADO;
-  /* quanto vale, em gemas, a força deste Pokémon no level dele: a mesma régua para Normal, P5, Shiny e Shiny P5 */
-  const vale = f => Math.exp(MERCADO.a + MERCADO.poder * Math.log(poder100(f)) + MERCADO.level * Math.log(Math.max(1, f.lv)));
+  /* por quanto vende, em gemas, a força deste Pokémon no level dele: a mesma régua para Normal, P5, Shiny e Shiny P5 */
+  const vale = f => MERCADO.venda * Math.exp(MERCADO.a + MERCADO.poder * Math.log(poder100(f)) + MERCADO.level * Math.log(Math.max(1, f.lv)));
   /* NOTA SINCERA: vale a pena? 5,0 é preço justo; 8,0, vale 4 vezes o que custa; 9,0, 9 vezes.
      O build conta como valor só até o que o próprio Pokémon vale: item caro em Pokémon fraco é dinheiro perdido. */
   function notaSinceraDe(f, conf) {

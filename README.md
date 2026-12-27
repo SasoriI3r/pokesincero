@@ -2,7 +2,7 @@
 
 Ajuda a escolher o que comprar no Mercado da Comunidade do [pokeidle.io](https://pokeidle.io): quanto cada oferta vale, quanto custa com o build e uma Nota sincera de 0,0 a 10,0 para decidir.
 
-5,0 é preço justo e 8,0 vale 4 vezes o que custa. A régua é a mesma para Normal, P5, Shiny e Shiny P5.
+5,0 é preço justo; 9,2, vende por 11 vezes o que custa. A régua é a mesma para Normal, P5, Shiny e Shiny P5.
 
 - **Versus**: duas ofertas lado a lado. Cole o “Copiar p/ ChatGPT” (Ctrl+V), informe o preço em gemas ou coins e veja qual comprar e até quanto pagar.
 - **Full Build**: soma ao preço o que falta (Shiny Stone, Mega Stone, TM AoE e Z-Move). Liga e desliga tudo ou item por item.

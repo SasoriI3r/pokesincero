@@ -33,6 +33,7 @@
   { const t = conf.itens || {}; conf.itens = {}; for (const k in PS.ITENS.itens) if (Number.isFinite(t[k])) conf.itens[k] = PS.limitar(t[k], 0, 1e9); }
   conf.coins = PS.num(conf.coins, 1, 1e12, PS.ITENS.coinsPorGema);
   delete conf.pedras;
+  const VENDA0 = PS.MERCADO.venda; conf.venda = PS.num(conf.venda, 0.1, 1.2, VENDA0); PS.MERCADO.venda = conf.venda;
   const custo = f => PS.custo(f, conf);
   const formaDe = ler('ps:formas', {}) || {};   // última forma final escolhida no pop-up, por espécie anunciada
 
@@ -115,7 +116,7 @@
   }
   $('especies').innerHTML = [...especies.keys()].map(n => `<option value="${esc(n)}">`).join('');
 
-  const LINHAS = [['mil', 'Nota sincera', 'gr sinc'], ['vale', 'Vale, em gemas', ''], ['custo', 'Custa, em gemas', ''], ['sinc', 'Nascimento', 'ini'], ['jogo', 'Nota do jogo', ''], ['forca', 'Ataque usado', ''], ['res', 'Resistência', 'fim'],
+  const LINHAS = [['mil', 'Nota sincera', 'gr sinc'], ['vale', 'Vende por, em gemas', ''], ['custo', 'Custa, em gemas', ''], ['sinc', 'Nascimento', 'ini'], ['jogo', 'Nota do jogo', ''], ['forca', 'Ataque usado', ''], ['res', 'Resistência', 'fim'],
     ...STATS.map((n, i) => ['s' + i, n, '']), ['soma', 'Soma', '']];
   $('barras').innerHTML = LINHAS.map(([id, n, cl]) => `<div class="lin ${cl}" id="l-${id}"><b class="v a"></b><div class="barra a"><i></i></div><p>${n}<small></small></p><div class="barra b"><i></i></div><b class="v b"></b></div>`).join('');
 
@@ -147,8 +148,8 @@
       $('selo' + k).textContent = [f.sp !== n ? f.sp : '', exemplo ? 'exemplo' : auto[k] ? 'referência: teto da forma' : ''].filter(Boolean).map(t => '· ' + t).join(' ');
       $('tipos' + k).innerHTML = selo(f) + tipos(n);
       const it = PS.itensDoBuild(f, conf).filter(x => x.conta), partes = it.map(x => (x.qtd > 1 ? x.qtd + '× ' : '') + x.nome);
-      $('custo' + k).innerHTML = `Vale <b>${redondo(V[k])}</b> gemas <span class="co">${coins(V[k])}</span>${N[k] ? `<br>Sai por <b>${int(N[k].custo)}</b>${partes.length || f.extra ? ` com ${[...partes, f.extra ? 'outros gastos' : ''].filter(Boolean).join(', ')}` : f.moeda === 'c' ? ' gemas' : ''}` : ''}`;
-      $('fatos' + k).innerHTML = [['Nascimento', notaTag(R[k], true)], ['Potência', 'P' + f.p], ['Qualidade', f3(f.q)], ['IV', f.iv.reduce((x, y) => x + y) + '<small>/192</small>'], ['Level', int(f.lv)]].map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('');
+      $('custo' + k).innerHTML = `Vende por <b>${redondo(V[k])}</b> gemas <span class="co">${coins(V[k])}</span>${N[k] ? `<br>Sai por <b>${int(N[k].custo)}</b>${partes.length || f.extra ? ` com ${[...partes, f.extra ? 'outros gastos' : ''].filter(Boolean).join(', ')}` : f.moeda === 'c' ? ' gemas' : ''}` : ''}`;
+      $('fatos' + k).innerHTML = [['Nascimento', notaTag(R[k], true)], ['Nota do jogo', tagJogo(R[k].jogo)], ['Ataque real', tagAtq(PS.avaliar({ ...f, lv: 100 }).poder.forca)], ['Potência', 'P' + f.p], ['Qualidade', f3(f.q)], ['IV', f.iv.reduce((x, y) => x + y) + '<small>/192</small>'], ['Level', int(f.lv)]].map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('');
       if (el.dataset.ch !== ch) { el.dataset.ch = ch; el.innerHTML = arte(n, f.sh, 320); $('canto' + k).style.setProperty('--t', `var(--t-${especies.get(n).tipos[0]})`); }
       $('evo' + k).hidden = PS.opcoes(f.sp).length < 2;
       $('canto' + k).classList.toggle('ativo', ativo === k);
@@ -156,11 +157,11 @@
 
     /* o placar é a Nota sincera: vale a pena por este preço? Sem os dois preços, mostra quanto cada um vale */
     const pronta = N.A && N.B;
-    $('placarRot').textContent = pronta ? 'Nota sincera' : 'Quanto vale, em gemas';
+    $('placarRot').textContent = pronta ? 'Nota sincera' : 'Por quanto vende, em gemas';
     for (const k of LADOS) { $('pl' + k).textContent = pronta ? f1(N[k].nota) : redondo(V[k]); $('pal' + k).textContent = pronta ? palavra(N[k].nota) : ''; }
     $('plA').closest('.placar-n').classList.toggle('longo', !pronta);
     const v = d.escolha == null ? null : LADOS[d.escolha], w = v && outro(v), vt = $('veredito'); vt.className = 'veredito ' + (v || '').toLowerCase(); $('ringue').dataset.v = v || '';
-    vt.textContent = d.tipo === 'empate' ? 'Tanto faz' : d.tipo === 'valor' ? `${v} vale mais` : d.tipo === 'menos-ruim' ? `${v} é o menos caro` : `Compre o ${v}`;
+    vt.textContent = d.tipo === 'empate' ? 'Tanto faz' : d.tipo === 'valor' ? `${v} vale mais` : d.tipo === 'menos-ruim' ? `${v} é o menos caro` : N[v].nota >= 6.95 ? `Compre o ${v}` : `Melhor: ${v}`;
     $('vereditoSub').textContent = d.tipo === 'empate' ? (pronta ? 'As duas notas empatam.' : 'As duas valem o mesmo.') : d.tipo === 'valor' ? `Informe ${!N.A && !N.B ? 'os dois preços' : `o preço do ${!N.A ? 'A' : 'B'}`} para ver a Nota sincera.`
       : d.tipo === 'menos-ruim' ? 'Nenhuma das duas vale o que custa' + (N[v].build ? ' com esse build.' : '.') : d.empata > 0 ? `O ${w} só empata se custar até ${redondo(d.empata)} gemas.` : `O ${w} não compensa nem de graça${N[w].build ? ', por causa do build' : ''}.`;
 
@@ -174,9 +175,10 @@
     };
     linha('mil', N.A && N.A.nota, N.B && N.B.nota, x => (x == null ? '—' : f1(x)), 10, { nulo: 'falta preço' });
     linha('vale', V.A, V.B, redondo, Math.max(V.A, V.B), { pct: 1 }); linha('custo', N.A && N.A.custo, N.B && N.B.custo, x => (x == null ? '—' : int(x)), Math.max(N.A ? N.A.custo : 0, N.B ? N.B.custo : 0), { nulo: 'falta preço', menor: 1 });
-    linha('jogo', a.jogo, b.jogo, f3, 10); linha('sinc', a.cat.nota, b.cat.nota, f1, 10);
+    linha('jogo', a.jogo, b.jogo, f3, 10); for (const [q, x] of [['.v.a', a.jogo], ['.v.b', b.jogo]]) if (x != null) $('l-jogo').querySelector(q).innerHTML = tagJogo(x); linha('sinc', a.cat.nota, b.cat.nota, f1, 10);
     { const x = $('l-sinc'); x.querySelector('.v.a').innerHTML = notaTag(a); x.querySelector('.v.b').innerHTML = notaTag(b); if (a.cat.cat !== b.cat.cat || a.nome !== b.nome) { x.dataset.g = ''; x.querySelector('small').textContent = 'cada um na sua categoria'; } }
-    linha('forca', a.poder.forca, b.poder.forca, int, Math.max(a.poder.forca, b.poder.forca), { pct: 1 }); linha('res', a.poder.resistencia, b.poder.resistencia, int, Math.max(a.poder.resistencia, b.poder.resistencia), { pct: 1 });
+    linha('forca', a.poder.forca, b.poder.forca, int, Math.max(a.poder.forca, b.poder.forca), { pct: 1 }); if (igual) for (const [q, x] of [['.v.a', a], ['.v.b', b]]) $('l-forca').querySelector(q).innerHTML = tagAtq(x.poder.forca);
+    linha('res', a.poder.resistencia, b.poder.resistencia, int, Math.max(a.poder.resistencia, b.poder.resistencia), { pct: 1 });
     const mx = Math.max(...a.lv, ...b.lv), fora = (r, i) => i === 5 || ((i === 1 || i === 3) && !r.ataque.includes(i));
     STATS.forEach((_, i) => linha('s' + i, a.lv[i], b.lv[i], int, mx, { ia: F.A.iv[i], ib: F.B.iv[i], pct: 1, fora: fora(a, i) && fora(b, i) }));
     linha('soma', a.soma, b.soma, int, Math.max(a.soma, b.soma), { pct: 1 });
@@ -197,7 +199,10 @@
   /* Nota sincera: a etiqueta diz a categoria, o número vai de 0,0 a 10,0 dentro dela */
   const notaTag = (r, comTopo) => { const c = PS.CATEGORIAS[r.cat.cat]; return `<span class="nt c-${r.cat.cat}" title="Nota ${f1(r.cat.nota)} entre os ${c.nome} de ${esc(r.nome)}. Está no ${topo(r)} dos que nascem nessa categoria."><i>${c.nome}</i>${f1(r.cat.nota)}</span>${comTopo ? `<small class="top">${topo(r)}</small>` : ''}`; };
   /* mesmos nomes do PokeGarimpo */
-  const palavra = n => (n >= 8.2 ? 'Imperdível' : n >= 6.9 ? 'Compre' : n >= 5.9 ? 'Bom' : n >= 4.3 ? 'Justo' : 'Caro');
+  const palavra = n => (n >= 9.15 ? 'Imperdível' : n >= 6.95 ? 'Compre' : n >= 5.75 ? 'Vale conferir' : n >= 4.75 ? 'Bom' : n >= 2.65 ? 'Justo' : 'Caro');
+  /* as 10 cores da nota do jogo, também no ataque real sem level: cinza abaixo de 350, rosa acima de 1.050 */
+  const corNota = n => PS.limitar(Math.floor(n), 0, 9), corAtq = v => (v < 350 ? 0 : v > 1050 ? 9 : Math.min(8, 1 + Math.floor((v - 350) / 87.5)));
+  const cor = (c, t) => `<span class="q q${c}">${t}</span>`, tagJogo = n => (n == null ? '—' : cor(corNota(n), f3(n))), tagAtq = v => cor(corAtq(v), int(v));
   const coins = g => { const v = g * conf.coins; return '≈ ' + (v >= 1e12 ? f1(v / 1e12) + ' tri' : v >= 1e9 ? f1(v / 1e9) + ' bi' : int(v / 1e6) + ' mi') + ' coins'; };
   const mercado = f => { const m = PS.precoDeMercado(f); return m ? `${redondo(m.de)} a ${redondo(m.ate)}` : '—'; };
   const selo = f => { const c = PS.classe(f); return c === 'Normal' ? '' : `<span class="tipo brilho">${c}</span>`; };
@@ -240,7 +245,7 @@
     }).join('');
     const u = R[ladoRef].ataque, fora = i => i === 5 || ((i === 1 || i === 3) && !u.includes(i));
     $('refs').innerHTML = `<thead><tr><th scope="col" class="esq">Versão</th><th scope="col">Nota</th><th scope="col">Nota do jogo</th><th scope="col">Força</th><th scope="col">Resist.</th>${STATS.map((n, i) => `<th scope="col" class="${fora(i) ? 'fora' : ''}">${n}</th>`).join('')}</tr></thead><tbody>${
-      linhas.reverse().map(x => `<tr class="${x.classe}"><th scope="row">${x.nome}</th><td>${notaTag(x.r)}</td><td>${f3(x.r.jogo)}</td><td class="forte">${int(x.r.poder.geral)}</td><td>${int(x.r.poder.resistencia)}</td>${x.r.lv.map((v, i) => `<td class="${fora(i) ? 'fora' : ''}">${int(v)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+      linhas.reverse().map(x => `<tr class="${x.classe}"><th scope="row">${x.nome}</th><td>${notaTag(x.r)}</td><td>${tagJogo(x.r.jogo)}</td><td class="forte">${int(x.r.poder.geral)}</td><td>${int(x.r.poder.resistencia)}</td>${x.r.lv.map((v, i) => `<td class="${fora(i) ? 'fora' : ''}">${int(v)}</td>`).join('')}</tr>`).join('')}</tbody>`;
   }
   const marcar = (id, k) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === k));
 
@@ -259,15 +264,15 @@
   /* preços vindos da extensão: média das vendas das últimas 48 h */
   function lerPrecos(t) {
     t = String(t || '').trim(); if (!t.startsWith('pokegarimpo-itens:')) return false;
-    try { const o = JSON.parse(decodeURIComponent(t.slice(18))), n = Object.keys(PS.ITENS.itens).filter(k => Number(o.p && o.p[k]) > 0); if (!n.length) throw 0; for (const k of n) conf.itens[k] = Math.round(PS.limitar(Number(o.p[k]), 1, 1e9)); conf.itensEm = 'média de 48 h em ' + new Date(Number(o.em) || Date.now()).toLocaleDateString('pt-BR'); mudouConf(); toast(`Preços de ${n.length} itens atualizados.`); return true; }
+    try { const o = JSON.parse(decodeURIComponent(t.slice(18))), n = Object.keys(PS.ITENS.itens).filter(k => Number(o.p && o.p[k]) > 0), v = Number(o.f) || 0; if (!n.length && !v) throw 0; if (v) PS.MERCADO.venda = conf.venda = PS.limitar(v, 0.1, 1.2); for (const k of n) conf.itens[k] = Math.round(PS.limitar(Number(o.p[k]), 1, 1e9)); if (n.length) conf.itensEm = 'média de 48 h em ' + new Date(Number(o.em) || Date.now()).toLocaleDateString('pt-BR'); mudouConf(); toast([n.length && `Preços de ${n.length} itens atualizados`, v && `venda em ${pct(conf.venda)} do pedido`].filter(Boolean).join(' e ') + '.'); return true; }
     catch { toast('Esse código de preços não é válido.'); return true; }
   }
   function precosDosItens() {
     const d = $('dlg');
     d.innerHTML = `<form method="dialog"><div class="cab"><h2 id="dlgT">Preços dos itens, em gemas</h2><button class="bt" value="">Fechar</button></div><p class="nota">Item pronto, feito com 10 fragmentos. Para usar a média das últimas 48 h, copie em PokeGarimpo > Ajustes > Preços e aprendizado e cole aqui com Ctrl+V.</p>
-      <div class="itens">${Object.entries(PS.ITENS.itens).map(([k, x]) => `<label>${x.nome}<input type="text" inputmode="numeric" data-item="${k}" value="${int(PS.precoItem(k, conf))}"></label>`).join('')}<label>1 gema em coins<input type="text" inputmode="numeric" data-coins value="${int(conf.coins)}"></label></div><button type="button" class="bt" data-volta>Voltar aos preços de referência</button></form>`;
-    d.oninput = ev => { const t = ev.target, v = gemas(t.value, true); if (t.dataset.item) { if (v == null) delete conf.itens[t.dataset.item]; else conf.itens[t.dataset.item] = v; conf.itensEm = 'editados por você'; } else if (t.dataset.coins != null) conf.coins = v || PS.ITENS.coinsPorGema; mudouConf(); };
-    d.querySelector('[data-volta]').onclick = () => { conf.itens = {}; conf.itensEm = ''; conf.coins = PS.ITENS.coinsPorGema; mudouConf(); d.close(''); };
+      <div class="itens">${Object.entries(PS.ITENS.itens).map(([k, x]) => `<label>${x.nome}<input type="text" inputmode="numeric" data-item="${k}" value="${int(PS.precoItem(k, conf))}"></label>`).join('')}<label>1 gema em coins<input type="text" inputmode="numeric" data-coins value="${int(conf.coins)}"></label><label title="Quanto do preço pedido se consegue ao vender">Vende por (% do pedido)<input type="text" inputmode="numeric" data-venda value="${Math.round(conf.venda * 100)}"></label></div><button type="button" class="bt" data-volta>Voltar aos preços de referência</button></form>`;
+    d.oninput = ev => { const t = ev.target, v = gemas(t.value, true); if (t.dataset.item) { if (v == null) delete conf.itens[t.dataset.item]; else conf.itens[t.dataset.item] = v; conf.itensEm = 'editados por você'; } else if (t.dataset.coins != null) conf.coins = v || PS.ITENS.coinsPorGema; else if (t.dataset.venda != null) PS.MERCADO.venda = conf.venda = v ? PS.limitar(v / 100, 0.1, 1.2) : VENDA0; mudouConf(); };
+    d.querySelector('[data-volta]').onclick = () => { conf.itens = {}; conf.itensEm = ''; conf.coins = PS.ITENS.coinsPorGema; PS.MERCADO.venda = conf.venda = VENDA0; mudouConf(); d.close(''); };
     d.onclose = () => { d.oninput = null; }; d.returnValue = ''; d.showModal();
   }
 
@@ -410,7 +415,7 @@
     marcar('melLado', ladoMel);
     $('melFicha').className = 'painel mel-ficha ' + ladoMel.toLowerCase();
     $('melFicha').innerHTML = `${arte(r.nome, f.sh, 200)}<h2>${esc(r.nome)}</h2><div class="tipos">${selo(f)}${tipos(r.nome)}</div>
-      <p>${notaTag(r, true)}</p><p class="grande">${redondo(c)}<small>gemas é o que ele vale</small></p><a class="bt" href="#duelo">Editar ficha</a>`;
+      <p>${notaTag(r, true)}</p><p class="grande">${redondo(c)}<small>gemas é por quanto ele vende</small></p><a class="bt" href="#duelo">Editar ficha</a>`;
     $('ganhos').innerHTML = l.map(x => `<li><div class="g-t"><b>${x.nome}</b><span>${x.de} → ${x.para}</span></div><div class="g-b"><i style="width:${Math.max(1, 100 * x.ganho / mx)}%"></i></div>
       <div class="g-v"><b>+${pct(x.ganho)}</b><span>força</span></div><div class="g-v"><b>${f1(x.nota)}</b><span>nota ${PS.CATEGORIAS[x.cat].nome}</span></div><div class="g-v"><b>+${redondo(c * x.valor)}</b><span>gemas</span></div></li>`).join('');
   }
@@ -434,7 +439,7 @@
     $('rankInfo').textContent = l.length ? `${int(l.length)} ${l.length === 1 ? 'espécie' : 'espécies'} no level ${int(lv)}. Toque no nome de uma coluna para reordenar.` : 'Nenhuma espécie com esses filtros. Tente “Todas as formas” ou outro tipo.';
     $('rank').innerHTML = !l.length ? '' : `<thead><tr><th scope="col">#</th><th scope="col" class="esq">Espécie</th>${COL.map(([k, n]) => `<th scope="col" ${ordem === k ? 'aria-sort="descending"' : ''}><button type="button" data-o="${k}">${n}</button></th>`).join('')}<th scope="col">Usar em</th></tr></thead><tbody>${
       l.slice(0, qtd).map(x => `<tr><td class="pos">${x.pos}</td><th scope="row" class="esq"><div class="esp">${arte(x.e.nome, cond.sh, 48, true)}<div><b>${esc(x.e.nome)}</b><div class="tipos">${tipos(x.e.nome)}</div></div></div><i class="fio" style="width:${100 * val(x) / mx}%"></i></th>${
-        COL.map(([k]) => `<td class="${ordem === k ? 'forte' : ''}">${int(typeof k === 'number' ? x.s[k] : x[k])}</td>`).join('')}<td class="usar"><button type="button" class="bt a" data-l="A" data-n="${esc(x.e.nome)}" aria-label="Usar ${esc(x.e.nome)} no lado A">A</button><button type="button" class="bt b" data-l="B" data-n="${esc(x.e.nome)}" aria-label="Usar ${esc(x.e.nome)} no lado B">B</button></td></tr>`).join('')}</tbody>`;
+        COL.map(([k]) => `<td class="${ordem === k ? 'forte' : ''}">${k === 'forca' && lv === 100 ? tagAtq(x.forca) : int(typeof k === 'number' ? x.s[k] : x[k])}</td>`).join('')}<td class="usar"><button type="button" class="bt a" data-l="A" data-n="${esc(x.e.nome)}" aria-label="Usar ${esc(x.e.nome)} no lado A">A</button><button type="button" class="bt b" data-l="B" data-n="${esc(x.e.nome)}" aria-label="Usar ${esc(x.e.nome)} no lado B">B</button></td></tr>`).join('')}</tbody>`;
     $('mais').hidden = l.length <= qtd;
   }
   $('filtros').addEventListener('input', () => { qtd = 50; ranking(); });
@@ -478,12 +483,12 @@
     const cabe = x => x.custo != null && (conf.orcamento == null || x.custo <= conf.orcamento), ok = l.filter(cabe);
     const melhor = f => ok.reduce((m, x) => (!m || f(x) > f(m) ? x : m), null), forte = melhor(x => x.poder), rende = melhor(x => x.n.nota);
     const cartao = (t, x, d) => `<div class="pick"><p>${t}</p>${x ? `${arte(x.r.nome, x.f.sh, 84)}<div><h3>#${x.pos} ${esc(x.f.sp)}</h3><b>${int(x.custo)} gemas</b><span>${d(x)}</span></div>` : '<span>Nenhuma oferta com preço cabe no orçamento.</span>'}</div>`;
-    $('picks').innerHTML = forte && forte === rende ? cartao(ok.length < 2 ? 'Única oferta com preço até agora' : 'Compre esta: a melhor nota e a mais forte', forte, x => `Nota sincera ${f1(x.n.nota)}`)
-      : cartao('Melhor Nota sincera', rende, x => `Nota ${f1(x.n.nota)} · vale ${redondo(x.vale)}`) + cartao(conf.orcamento == null ? 'Mais forte' : 'Mais forte no orçamento', forte, x => `Nota ${f1(x.n.nota)} · vale ${redondo(x.vale)}`);
+    $('picks').innerHTML = forte && forte === rende ? cartao(ok.length < 2 ? 'Única oferta com preço até agora' : (forte.n.nota >= 6.95 ? 'Compre esta' : 'Melhor oferta') + ': maior nota e a mais forte', forte, x => `Nota sincera ${f1(x.n.nota)}`)
+      : cartao('Melhor Nota sincera', rende, x => `Nota ${f1(x.n.nota)} · vende por ${redondo(x.vale)}`) + cartao(conf.orcamento == null ? 'Mais forte' : 'Mais forte no orçamento', forte, x => `Nota ${f1(x.n.nota)} · vende por ${redondo(x.vale)}`);
     grafico(l.filter(x => x.custo != null));
     const situ = x => x.custo == null ? '<span class="sit">Sem preço</span>' : x.superada ? `<span class="sit ruim">Descarte: #${x.superada.pos} é ${x.superada.poder > x.poder * 1.0005 ? 'mais forte' : 'tão forte quanto'} e ${x.superada.custo < x.custo ? 'custa menos' : 'custa igual'}</span>`
       : !cabe(x) ? '<span class="sit">Acima do orçamento</span>' : x.n.nota < 4.3 ? '<span class="sit">Caro pelo que vale</span>' : `<span class="sit bom">${x === rende ? 'Melhor nota' : x === forte ? 'Mais forte' : 'Vale considerar'}</span>`;
-    $('box').innerHTML = `<thead><tr><th scope="col">#</th><th scope="col" class="esq">Oferta</th><th scope="col">Nota sincera</th><th scope="col">Nascimento</th><th scope="col">Preço</th><th scope="col">Custo total</th><th scope="col">Vale</th><th scope="col">Anúncios pedem</th><th scope="col" class="esq">Situação</th><th scope="col">Comparar</th><th scope="col"><span class="so-leitor">Apagar</span></th></tr></thead><tbody>${l.map(x => `<tr class="${x.superada ? 'superada' : ''}">
+    $('box').innerHTML = `<thead><tr><th scope="col">#</th><th scope="col" class="esq">Oferta</th><th scope="col">Nota sincera</th><th scope="col">Nascimento</th><th scope="col">Preço</th><th scope="col">Custo total</th><th scope="col">Vende por</th><th scope="col">Anúncios pedem</th><th scope="col" class="esq">Situação</th><th scope="col">Comparar</th><th scope="col"><span class="so-leitor">Apagar</span></th></tr></thead><tbody>${l.map(x => `<tr class="${x.superada ? 'superada' : ''}">
       <td class="pos">${x.pos}</td><th scope="row" class="esq"><div class="esp">${arte(x.r.nome, x.f.sh, 48, true)}<div><b>${esc(x.f.sp)}</b><div class="tipos">${selo(x.f) || '<span class="tipo comum">Normal</span>'}${x.f.sp !== x.r.nome ? `<small>vira ${esc(x.r.nome)}</small>` : ''}</div></div></div></th>
       <td class="ns">${x.n ? f1(x.n.nota) + `<small>${palavra(x.n.nota)}</small>` : '—'}</td><td>${notaTag(x.r)}</td><td><input class="pr" type="text" inputmode="numeric" data-p="${x.i}" value="${x.f.preco == null ? '' : int(x.f.preco)}" placeholder="${x.f.moeda === 'c' ? 'coins' : 'gemas'}" title="Em ${x.f.moeda === 'c' ? 'coins' : 'gemas'}" aria-label="Preço de ${esc(x.f.sp)}, oferta ${x.pos}"></td><td>${x.custo == null ? '—' : int(x.custo)}</td><td title="${coins(x.vale)}">${redondo(x.vale)}</td><td>${mercado(x.f)}</td><td class="esq quebra">${situ(x)}</td>
       <td class="usar"><button type="button" class="bt a" data-l="A" data-i="${x.i}" aria-label="Usar como oferta A">A</button><button type="button" class="bt b" data-l="B" data-i="${x.i}" aria-label="Usar como oferta B">B</button></td><td><button type="button" class="bt" data-x="${x.i}" aria-label="Apagar oferta ${x.pos}, ${esc(x.f.sp)}">Apagar</button></td></tr>`).join('')}</tbody>`;
