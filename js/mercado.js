@@ -7,7 +7,7 @@
    fator: quanto da parte da força se paga de verdade. 7 em cada 10 vendas fecharam acima do primeiro número e metade acima do segundo.
    piso: o shiny mais barato que sempre acha comprador (27/12/2026).
    queda: quanto o preço cai por dia. */
-globalThis.PS_MERCADO={ate:'27/12/2026',n:12636,a:-21.104,poder:4.386,shiny:1.144,pos:2.40,posShiny:-0.47,nivel:63,nivelNormal:15,levelShiny:50,
+globalThis.PS_MERCADO={ate:'27/12/2026',vendasAte:1798361993355,n:12636,a:-21.104,poder:4.386,shiny:1.144,pos:2.40,posShiny:-0.47,nivel:63,nivelNormal:15,levelShiny:50,
 fator:{P5:[0.32,0.51],S:[0.48,0.64],SP5:[0.48,0.64]},piso:{shiny:400},queda:{S:0.028,P5:0.015,N:0},faixa:[0.66,1.61],formas:{"Ancient Dragonite":0.98,
 "Annihilape":1.04,
 "Arcanine":1.34,
