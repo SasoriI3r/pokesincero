@@ -175,10 +175,11 @@ test('cor da Força: cinza no Mín e rosa no Máx de cada espécie e versão', (
   const [a] = PS.faixaForca('Rampardos', 'P5'); assert.ok(PS.corForca('Rampardos', 'P5', a + 300) > PS.corForca('Rampardos', 'S', a + 300)); // o mesmo número vale menos numa versão mais forte
   assert.ok(PS.REFERENCIAS.every(r => / (Mín|Máx)$/.test(r.nome)));
 });
-test('banguela: mesma soma de stats, menos Força, vale bem menos; o Normal é medido na régua do P5', () => {
+test('mesma soma de stats, menos Força, vale bem menos; banguela é IV do ataque usado menor que 16', () => {
   const b = { sp: 'Charmander', alvo: 'Mega Charizard Y', p: 5, q: 1.3, sh: 0, r: Array(6).fill(0), lv: 100 }, fraco = { ...b, iv: [30, 10, 30, 1, 30, 10] }, forte = { ...b, iv: [16, 10, 16, 32, 16, 10] };
   assert.ok(PS.posicaoForca(forte) > PS.posicaoForca(fraco) + 0.1); assert.ok(PS.precoJusto(forte).venda > PS.precoJusto(fraco).venda * 1.3);
-  assert.ok(PS.banguela({ ...b, p: 1, q: 1, iv: Array(6).fill(16) })); assert.ok(!PS.banguela({ ...b, q: 1.8, iv: Array(6).fill(32) }));
+  assert.equal(PS.ivAtaque({ ...b, iv: [32, 32, 32, 15, 32, 32] }), 15); assert.ok(PS.banguela({ ...b, q: 1.8, iv: [32, 32, 32, 15, 32, 32] })); assert.ok(!PS.banguela({ ...b, p: 1, q: 0.8, iv: [1, 1, 1, 16, 1, 1] }));
+  const r = { sp: 'Rampardos', alvo: 'Rampardos', p: 4, q: 1.733, sh: 0, iv: [8, 20, 10, 10, 15, 15], r: Array(6).fill(0), lv: 495 }, j = PS.precoJusto(r); assert.ok(PS.forca100(r) >= 360 && !PS.banguela(r)); assert.ok(j.teto > j.venda * 2); assert.equal(PS.julgarPreco(j.venda * 2, j.compra, j.venda, undefined, 100, j.teto).rotulo, 'Justo');
 });
 test('Normal Nv 1.000 sai por uns 100 mi de coins, shiny nunca abaixo do piso, e o piso do dia manda', () => {
   const f = { sp: 'Pidgey', p: 1, q: 1, sh: 0, iv: Array(6).fill(16), r: Array(6).fill(0), lv: 1000 }; f.alvo = PS.melhorAlvo(f);

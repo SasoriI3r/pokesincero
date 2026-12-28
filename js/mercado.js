@@ -1,7 +1,7 @@
 /* Modelo de preço em gemas, medido em 12.636 anúncios de P5 e shiny de 18 a 26/12/2026 (1.199 com venda conhecida).
    pedido = força + level
    - força: e^(a + poder × ln(conjunto) + shiny + pos × posição) × fama da forma
-   - posição: onde a Força está entre o Mín e o Máx da versão, de 0 a 1. "Banguela" (pouca Força) quase não tem comprador:
+   - posição: onde a Força está entre o Mín e o Máx da versão, de 0 a 1:
      com o mesmo conjunto, quem está perto do Máx pede umas 2,6 vezes mais do que quem está perto do Mín.
    - level: nivel × (level ÷ 1000)³. O preço do level acompanha a XP total do jogo, que também cresce ao cubo.
    fator: quanto da parte da força se paga de verdade. 7 em cada 10 vendas fecharam acima do primeiro número e metade acima do segundo.
@@ -103,8 +103,9 @@ fator:{P5:[0.32,0.51],S:[0.48,0.64],SP5:[0.48,0.64]},piso:{shiny:400},queda:{S:0
 /* Vendas reais de Normal e P5: 157.851 vendas publicadas pelo pokeidleguide.io, de 27/11 a 27/12/2026; o ajuste usa os últimos 15 dias.
    Preços absurdos, baratos ou caros, ficam de fora: em cada faixa de força e level, sai quem está a mais de 3 desvios da mediana.
    preço = piso + fator × força^expo + level × (level ÷ 1000)³, com [piso, fator, expo, level]. compra: 7 em cada 10 fecharam acima; venda: metade.
+   forte: Normal com Força 360 ou mais varia muito; 3 em cada 10 fecharam acima de 2,3 vezes a venda. Até o teto, o preço ainda é justo.
    Acima do joelho há poucas vendas, e o preço cresce mais devagar (expoente "depois"). cambio: milhões de coins por gema nas vendas. */
-globalThis.PS_MERCADO.vendas={"N":{"compra":[3.952,2.394e-07,3.575,6.265],"venda":[4.37,5.848e-08,4.048,10.42],"joelho":200,"depois":1,"cambio":6.6},"P5":{"compra":[8.134,0.02349,1.418,20.38],"venda":[8.871,0.04838,1.379,26.88],"joelho":2000,"depois":0.5,"cambio":4.2}};
+globalThis.PS_MERCADO.vendas={"N":{"compra":[3.952,2.394e-07,3.575,6.265],"venda":[4.37,5.848e-08,4.048,10.42],"joelho":200,"depois":1,"cambio":6.6,"forte":{"de":360,"teto":2.3}},"P5":{"compra":[8.134,0.02349,1.418,20.38],"venda":[8.871,0.04838,1.379,26.88],"joelho":2000,"depois":0.5,"cambio":4.2}};
 /* Itens do build, em gemas, prontos: 10 fragmentos cada um. "frag" é o código do fragmento no Mercado do jogo.
    level: gemas pagas para chegar ao Nv 1.000; os outros seguem a XP do jogo (Nv 2.000 custa 8 vezes mais).
    Preços iniciais do pokeidle.blog.br (menor preço em 04/12/2026). No site dá para trocar. */

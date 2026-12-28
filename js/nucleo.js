@@ -204,21 +204,23 @@
     if (!f.sh) { // Normal e P5: direto das vendas reais
       const V = M.vendas[cat], g = ex => (forca <= V.joelho ? forca ** ex : V.joelho ** ex * (forca / V.joelho) ** V.depois), conta = ([a, b, ex, l]) => a + b * g(ex) + l * lv25;
       const compra = conta(V.compra), venda = conta(V.venda), pede = Math.max(venda * 1.15, forca + (cat === 'N' ? M.nivelNormal : M.nivel) * cubo);
-      return sai({ compra, venda, pede, level: V.venda[3] * lv25, de: pede * M.faixa[0], ate: pede * M.faixa[1], piso: V.venda[0], conhecida: true });
+      return sai({ compra, venda, teto: V.forte && forca100(f) >= V.forte.de ? venda * V.forte.teto : venda, pede, level: V.venda[3] * lv25, de: pede * M.faixa[0], ate: pede * M.faixa[1], piso: V.venda[0], conhecida: true });
     }
     const level = M.levelShiny * lv25, p = x.piso || M.piso.shiny, pede = Math.max(p, forca + M.nivel * cubo);
     return sai({ compra: Math.max(p * 0.75, forca * fator[0] * (x.compra || 1) + level), venda: Math.max(p, forca * fator[1] * (x.venda || 1) + level), pede, level, de: Math.max(p, pede * M.faixa[0]), ate: Math.max(p * 1.3, pede * M.faixa[1]), piso: p, conhecida: Boolean(fama) && f.p < 5 });
   }
   /* posição da Força entre o Mín e o Máx da versão, de 0 a 1. O Normal é medido na régua do P5: quem procura Força compara com ele, e o investimento é o mesmo */
   const posicaoForca = f => { const [a, b] = faixaForca(f.alvo || f.sp, f.sh ? categoria(f) : 'P5'); return limitar((forca100(f) - a) / (b - a), 0, 1); };
-  const banguela = f => posicaoForca(f) < 0.3; // Força cinza, vermelha ou laranja
+  /* IV do ataque que a forma final usa: a média, quando usa os dois. Banguela é quem nasceu sem dano: menos de 16, a metade do máximo */
+  const ivAtaque = f => { const at = indicesAtaque(f.alvo || f.sp); return at.reduce((t, i) => t + f.iv[i], 0) / at.length; };
+  const banguela = f => ivAtaque(f) < 16;
   /* comissão do jogo na venda de Pokémon em gemas, por faixas */
   const liquido = v => v - Math.ceil(Math.min(v, 500) * 0.13 + Math.min(Math.max(v - 500, 0), 4500) * 0.1 + Math.max(v - 5000, 0) * 0.075);
   const NIVEIS = ['Sem base', 'Caro', 'Justo', '', 'Vale conferir', 'Compre', 'Imperdível'];
   /* mesma escada no site e na extensão. ganho = lucro ÷ preço, vendendo pelo preço justo de venda e já sem a comissão */
-  function julgarPreco(preco, compra, venda, livre = liquido(venda), minimo = 100) {
+  function julgarPreco(preco, compra, venda, livre = liquido(venda), minimo = 100, teto = venda) {
     const lucro = Math.floor(livre - preco), ganho = livre / preco - 1;
-    const nivel = ganho >= 10 && lucro >= minimo ? 6 : ganho >= 2 && lucro >= minimo ? 5 : preco <= compra ? 4 : preco <= venda ? 2 : 1;
+    const nivel = ganho >= 10 && lucro >= minimo ? 6 : ganho >= 2 && lucro >= minimo ? 5 : preco <= compra ? 4 : preco <= teto ? 2 : 1;
     return { nivel, rotulo: NIVEIS[nivel], lucro, ganho };
   }
 
@@ -306,6 +308,6 @@
   }
 
   globalThis.PS = { STATS, LEVEL_TOPO, Q_MIN, Q_MAX, IV_MAX, LEVEL_MAX, REFINO_MAX, REFERENCIAS, especies, acharEspecie, norm, limitar, num,
-    ITENS, itensDoBuild, custoBuild, emGemas, precoItem, precoLevel, precoJusto, posicaoForca, banguela, julgarPreco, liquido, NIVEIS, forca100, faixaForca, corForca, luta, CATEGORIAS, categoria, notaCategoria, regua, topo, card, levelPvp, poderDeLuta, classe, MERCADO, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, destinos, melhorAlvo, sanear, paraLink, deLink,
+    ITENS, itensDoBuild, custoBuild, emGemas, precoItem, precoLevel, precoJusto, posicaoForca, banguela, ivAtaque, indicesAtaque, julgarPreco, liquido, NIVEIS, forca100, faixaForca, corForca, luta, CATEGORIAS, categoria, notaCategoria, regua, topo, card, levelPvp, poderDeLuta, classe, MERCADO, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, destinos, melhorAlvo, sanear, paraLink, deLink,
     lerTexto, melhorias, evolucoes };
 })();

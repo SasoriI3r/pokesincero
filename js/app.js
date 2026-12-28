@@ -153,7 +153,7 @@
     const igual = conf.base === 'igual', duelo = nivelDuelo(), nivel = k => (igual ? duelo : F[k].lv);
     const R = {}; for (const k of LADOS) R[k] = PS.avaliar({ ...F[k], lv: nivel(k) });
     const a = R.A, b = R.B, J = {}, P = {}, L = {}, Q = {};
-    for (const k of LADOS) { J[k] = PS.precoJusto(F[k], conf); L[k] = PS.luta({ ...F[k], lv: nivel(k) }); Q[k] = PS.forca100(F[k]); const g = PS.emGemas(F[k], conf); P[k] = g ? { gemas: g, ...PS.julgarPreco(g, J[k].compra, J[k].venda) } : null; }
+    for (const k of LADOS) { J[k] = PS.precoJusto(F[k], conf); L[k] = PS.luta({ ...F[k], lv: nivel(k) }); Q[k] = PS.forca100(F[k]); const g = PS.emGemas(F[k], conf); P[k] = g ? { gemas: g, ...PS.julgarPreco(g, J[k].compra, J[k].venda, undefined, 100, J[k].teto) } : null; }
     marcar('base', conf.base);
     { const n = $('nivelDuelo'); if (n !== document.activeElement) n.value = int(duelo); n.style.width = Math.max(4, n.value.length) + 2.5 + 'ch'; $('nivelAuto').hidden = !conf.duelo;
       $('nivelTexto').textContent = !igual ? 'Desligado: cada um no level atual.' : conf.duelo ? 'Os dois neste level.' : F.A.lv === F.B.lv ? 'Os dois já estão neste level.' : `O ${F.A.lv < F.B.lv ? 'A' : 'B'} foi igualado ao mais alto.`; }
@@ -163,7 +163,7 @@
       $('selo' + k).textContent = [f.sp !== n ? f.sp : '', exemplo ? 'exemplo' : auto[k] ? 'a melhor versão possível' : ''].filter(Boolean).map(t => '· ' + t).join(' ');
       $('tipos' + k).innerHTML = selo(f) + tipos(n);
       $('custo' + k).innerHTML = P[k] ? `<span class="nv n${P[k].nivel}">${P[k].rotulo}</span> ${P[k].lucro > 0 ? `Vendendo, sobram <b>${redondo(P[k].lucro)}</b> gemas` : P[k].nivel === 1 ? 'Acima do preço justo de venda' : 'Dentro do preço justo'}${f.moeda === 'c' ? ` · ${int(P[k].gemas)} gemas` : ''}` : 'Coloque o preço para saber se compensa.';
-      $('fatos' + k).innerHTML = [['Nota sincera', notaTag(R[k], true)], ['Nota do jogo', tagJogo(R[k].jogo)], ['Força', tagForca(f, true) + (J[k].banguela ? '<em class="bang" title="Pouca Força para a versão dele: quase ninguém compra">banguela</em>' : '')], ['Potência', 'P' + f.p], ['Qualidade', f3(f.q)], ['IV', f.iv.reduce((x, y) => x + y) + '<small>/192</small>'], ['Level', cor(corLv(f.lv), int(f.lv)) + (nivel(k) !== f.lv ? `<small title="Poder e HP de combate calculados neste level"> → ${int(nivel(k))}</small>` : '')]].map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('');
+      $('fatos' + k).innerHTML = [['Força', tagForca(f, true) + `<small title="IV do ataque que ele usa"> · IV ${PS.indicesAtaque(n).map(i => f.iv[i]).join(' e ')}</small>` + (J[k].banguela ? '<em class="bang" title="IV do ataque abaixo de 16: nasceu com pouco dano">banguela</em>' : '')], ['Nota sincera', notaTag(R[k], true)], ['Nota do jogo', tagJogo(R[k].jogo)], ['Potência', 'P' + f.p], ['Qualidade', f3(f.q)], ['IV', f.iv.reduce((x, y) => x + y) + '<small>/192</small>'], ['Level', cor(corLv(f.lv), int(f.lv)) + (nivel(k) !== f.lv ? `<small title="Poder e HP de combate calculados neste level"> → ${int(nivel(k))}</small>` : '')]].map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('');
       $('luta' + k).innerHTML = [['HP de combate', L[k].hp], ['Poder PvE', L[k].pve], ['Poder PvP', L[k].pvp]].map(([t, v]) => `<div title="${int(v)}, no level ${int(nivel(k))}"><dt>${t}</dt><dd>${grande(v)}</dd></div>`).join('');
       const inv = itens(f).filter(x => x.conta), anuncio = Math.round(PS.emGemas(f, conf) || 0), total = anuncio + inv.reduce((t, x) => t + x.total, 0) + (f.extra || 0), chE = [ch, f.sp].join();
       $('inv' + k).innerHTML = !total ? '' : `<p>Investimento total<b>${int(total)}<small> gemas</small></b></p><div>${anuncio ? `<span class="an" title="Preço do anúncio: ${int(anuncio)} gemas">Anúncio ${grande(anuncio)}</span>` : ''}${inv.map(x => { const d = `${x.qtd > 1 ? x.qtd + '× ' : ''}${x.nome}: ${int(x.total)} gemas`; return x.k === 'level' ? `<span title="${esc(d)}">Nv ${int(duelo)}</span>` : `<i>${icone(x.k, f, d)}${x.qtd > 1 ? `<em>${x.qtd}</em>` : ''}</i>`; }).join('')}${f.extra ? `<span title="Outros gastos: ${int(f.extra)} gemas">+${int(f.extra)}</span>` : ''}</div>`;
@@ -175,9 +175,9 @@
       $('canto' + k).classList.toggle('ativo', ativo === k);
     }
 
-    /* miolo: as quatro respostas do versus */
+    /* miolo: as quatro respostas do versus, com a Força na frente */
     const est = LADOS.filter(k => !J[k].conhecida), til = k => (J[k].conhecida ? '' : '~');
-    $('placar4').innerHTML = [['nota', 'Nota sincera', k => R[k].cat.nota, k => f1(R[k].cat.nota), k => PS.CATEGORIAS[R[k].cat.cat].nome], ['compra', 'Compra', k => J[k].compra, k => til(k) + grande(J[k].compra), k => coins(J[k].compra)], ['venda', 'Venda', k => J[k].venda, k => til(k) + grande(J[k].venda), k => coins(J[k].venda)], ['forca', 'Força', k => Q[k], k => int(Q[k]), k => `Máx ${int(PS.faixaForca(R[k].nome, R[k].cat.cat)[1])}`]]
+    $('placar4').innerHTML = [['forca', 'Força', k => Q[k], k => int(Q[k]), k => `IV ${PS.indicesAtaque(R[k].nome).map(i => F[k].iv[i]).join(' e ')} · Máx ${int(PS.faixaForca(R[k].nome, R[k].cat.cat)[1])}`], ['nota', 'Nota sincera', k => R[k].cat.nota, k => f1(R[k].cat.nota), k => PS.CATEGORIAS[R[k].cat.cat].nome], ['compra', 'Compra', k => J[k].compra, k => til(k) + grande(J[k].compra), k => coins(J[k].compra)], ['venda', 'Venda', k => J[k].venda, k => til(k) + grande(J[k].venda), k => coins(J[k].venda)]]
       .map(([id, t, v, mostra, sub]) => { const x = v('A'), y = v('B'), g = Math.abs(x / (y || 1e-9) - 1) < 5e-3 ? '' : x > y ? 'a' : 'b', c = k => `<b class="${k.toLowerCase()}">${mostra(k)}${sub(k) ? `<small>${sub(k)}</small>` : ''}</b>`; return `<div class="pl ${id}" data-g="${g}">${c('A')}<span>${t}${id === 'compra' || id === 'venda' ? '<small>gemas</small>' : ''}</span>${c('B')}</div>`; }).join('');
     $('placarSub').textContent = est.length ? `~ estimativa: há poucos anúncios de ${[...new Set(est.map(k => (especies.get(R[k].nome).lendario ? 'lendário' : PS.CATEGORIAS[R[k].cat.cat].nome)))].join(' e ')} para medir.` : 'Preço justo de cada um, sem contar itens.';
 
@@ -227,8 +227,8 @@
     const l = [];
     for (const k of LADOS) {
       const j = J[k], p = P[k];
-      if (p) l.push(`${lado(k)} por ${int(p.gemas)}: ${p.gemas <= j.compra ? 'abaixo do preço justo de compra. Bom para comprar' : p.gemas <= j.venda ? 'dentro do preço justo. Dá para negociar até <strong>' + redondo(j.compra) + '</strong>' : 'acima do preço justo de venda. Está caro'}.`);
-      if (j.banguela) l.push(`O ${lado(k)} é banguela: tem pouca Força.${F[k].sh ? ' Por ser shiny ainda sai, mas por bem menos.' : F[k].p === 5 ? ' Só compensa muito barato, porque é difícil de revender.' : ' Normal assim quase ninguém compra: o investimento é o mesmo de um P5.'}`);
+      if (p) l.push(`${lado(k)} por ${int(p.gemas)}: ${p.gemas <= j.compra ? 'abaixo do preço justo de compra. Bom para comprar' : p.gemas <= j.teto ? 'dentro do preço justo. Dá para negociar até <strong>' + redondo(j.compra) + '</strong>' : 'acima do preço justo de venda. Está caro'}.`);
+      if (j.banguela) l.push(`O ${lado(k)} é banguela: o IV do ataque dele é menor que 16.${F[k].sh ? ' Por ser shiny ainda sai, mas por bem menos.' : F[k].p === 5 ? ' Só compensa barato, porque é difícil de revender.' : ' Normal assim quase ninguém compra: o investimento é o mesmo de um P5.'}`);
       l.push(`Anúncios como o ${lado(k)} pedem de <strong>${redondo(j.de)} a ${redondo(j.ate)}</strong>.${j.level >= 50 ? ` Só o level dele vale <strong>${redondo(j.level)}</strong>.` : ''}`);
     }
     const m = (n, x, y) => Math.abs(x / y - 1) < 5e-4 ? `${n}: iguais.` : `${n}: ${lado(x > y ? 'A' : 'B')} na frente por ${pct(Math.max(x, y) / Math.min(x, y) - 1)}.`;
@@ -508,7 +508,7 @@
     for (const id of ['exportar', 'ajustes', 'painelOfertas']) $(id).hidden = vazio;
     $('semOfertas').hidden = !vazio;
     if (vazio) return;
-    const l = PS.analisarOfertas(box.map((f, i) => { const r = PS.avaliar({ ...f, lv: 100 }), g = PS.emGemas(f, conf), pj = PS.precoJusto(f, conf); return { f, i, r, poder: r.poder.geral, custo: g, pj, forca: PS.forca100(f), luta: PS.luta(f), itens: PS.itensDoBuild(f, { ...conf, alvoLv: conf.duelo || 0 }).reduce((t, x) => t + (x.conta ? x.total : 0), 0) + (f.extra || 0), n: g ? { ...PS.julgarPreco(g, pj.compra, pj.venda), razao: pj.compra / g } : null }; }));
+    const l = PS.analisarOfertas(box.map((f, i) => { const r = PS.avaliar({ ...f, lv: 100 }), g = PS.emGemas(f, conf), pj = PS.precoJusto(f, conf); return { f, i, r, poder: r.poder.geral, custo: g, pj, forca: PS.forca100(f), luta: PS.luta(f), itens: PS.itensDoBuild(f, { ...conf, alvoLv: conf.duelo || 0 }).reduce((t, x) => t + (x.conta ? x.total : 0), 0) + (f.extra || 0), n: g ? { ...PS.julgarPreco(g, pj.compra, pj.venda, undefined, 100, pj.teto), razao: pj.compra / g } : null }; }));
     const o = $('ordBox').value, val = x => (o === 'forca' ? x.forca : o === 'nota' ? x.r.cat.nota : o === 'mil' ? (x.n ? x.n.razao : -1) : x.custo == null ? -Infinity : -x.custo);
     l.sort((x, y) => val(y) - val(x)).forEach((x, i) => (x.pos = i + 1));
     const cabe = x => x.custo != null && (conf.orcamento == null || x.custo <= conf.orcamento), ok = l.filter(cabe);
