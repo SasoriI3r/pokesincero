@@ -152,8 +152,8 @@ test('preço justo: compra < venda < pedido, sobe com level e força, e não dep
   assert.deepEqual([[2, 0], [5, 0], [3, 1], [5, 1]].map(([p, sh]) => PS.precoJusto({ ...FICHA, p, sh }).conhecida), [true, true, true, false]);
 });
 test('julgamento do preço: Imperdível, Compre, Vale conferir, Justo e Caro', () => {
-  const n = p => PS.julgarPreco(p, 1000, 1500).rotulo; assert.deepEqual([100, 400, 1000, 1500, 1501].map(n), ['Imperdível', 'Compre', 'Vale conferir', 'Justo', 'Caro']);
-  assert.equal(PS.julgarPreco(1, 5, 8).rotulo, 'Vale conferir'); // lucro pequeno demais para "Compre"
+  const n = p => PS.julgarPreco(p, 1000, 1500).rotulo; assert.deepEqual([100, 400, 790, 1000, 1500, 1501].map(n), ['Imperdível', 'Compre', 'Vale conferir', 'Justo', 'Justo', 'Caro']); // 1.000 de Compra deixam 885 líquidos: acima de 90% disso não há folga
+  assert.equal(PS.julgarPreco(2, 5, 8).rotulo, 'Vale conferir'); // lucro pequeno demais para "Compre"
   assert.equal(PS.emGemas({ preco: 8e9, moeda: 'c' }), 1000); assert.equal(PS.emGemas({ preco: 8e9, moeda: 'c' }, { coins: 4e6 }), 2000);
 });
 test('Força é a média dos ataques usados; números de luta batem com o card do jogo', () => {

@@ -219,15 +219,15 @@
   /* level: até 999, 1.000, 1.500, 2.000 e daí de mil em mil, até 8.000 */
   const corLv = n => (n < 1000 ? 0 : n < 1500 ? 1 : n < 2000 ? 2 : Math.min(9, 1 + Math.floor(n / 1000)));
   const cor = (c, t) => `<span class="q q${c}">${t}</span>`, tagJogo = n => (n == null ? '—' : cor(corNota(n), f3(n))), tagForca = (f, comMax) => { const n = f.alvo || f.sp, c = PS.categoria(f), v = PS.forca100(f), [a, b] = PS.faixaForca(n, c); return `<span class="q q${PS.corForca(n, c, v)}" title="${esc(n)} ${PS.CATEGORIAS[c].nome}: Força de ${int(a)} (Mín) a ${int(b)} (Máx)">${int(v)}</span>${comMax ? `<small>/${int(b)}</small>` : ''}`; };
-  const coins = g => { const v = g * conf.coins; return '≈ ' + (v >= 1e12 ? f1(v / 1e12) + ' tri' : v >= 1e9 ? f1(v / 1e9) + ' bi' : int(v / 1e6) + ' mi') + ' coins'; };
-  const grande = v => (v >= 1e12 ? casas(v / 1e12) + ' tri' : v >= 1e9 ? casas(v / 1e9) + ' bi' : v >= 1e6 ? casas(v / 1e6) + ' mi' : v >= 1e5 ? int(v / 1e3) + ' mil' : redondoOuInt(v)), casas = v => v.toFixed(v < 10 ? 2 : v < 100 ? 1 : 0).replace('.', ','), redondoOuInt = v => int(v);
+  const coins = g => { const v = g * conf.coins; return '≈ ' + (v >= 1e12 ? f1(v / 1e12) + 'T' : v >= 1e9 ? f1(v / 1e9) + 'B' : int(v / 1e6) + 'M') + ' coins'; };
+  const grande = v => (v >= 1e12 ? casas(v / 1e12) + 'T' : v >= 1e9 ? casas(v / 1e9) + 'B' : v >= 1e6 ? casas(v / 1e6) + 'M' : v >= 1e5 ? int(v / 1e3) + 'K' : redondoOuInt(v)), casas = v => v.toFixed(v < 10 ? 2 : v < 100 ? 1 : 0).replace('.', ','), redondoOuInt = v => int(v);
   const selo = f => { const c = PS.classe(f); return c === 'Normal' ? '' : `<span class="tipo brilho">${c}</span>`; };
   const lado = k => `<b class="${k.toLowerCase()}">${k}</b>`;
   function leitura(a, b, J, P) {
     const l = [];
     for (const k of LADOS) {
       const j = J[k], p = P[k];
-      if (p) l.push(`${lado(k)} por ${int(p.gemas)}: ${p.gemas <= j.compra ? 'abaixo do preço justo de compra. Bom para comprar' : p.gemas <= j.teto ? 'dentro do preço justo. Dá para negociar até <strong>' + redondo(j.compra) + '</strong>' : 'acima do preço justo de venda. Está caro'}.`);
+      if (p) l.push(`${lado(k)} por ${int(p.gemas)}: ${p.nivel >= 4 ? 'abaixo do preço justo de compra, com folga. Bom para comprar' : p.gemas <= j.teto ? 'dentro do preço justo. Dá para negociar até <strong>' + redondo(j.compra) + '</strong>' : 'acima do preço justo de venda. Está caro'}.`);
       if (j.banguela) l.push(`O ${lado(k)} é banguela: o IV do ataque dele é menor que 16.${F[k].sh ? ' Por ser shiny ainda sai, mas por bem menos.' : F[k].p === 5 ? ' Só compensa barato, porque é difícil de revender.' : ' Normal assim quase ninguém compra: o investimento é o mesmo de um P5.'}`);
       l.push(`Anúncios como o ${lado(k)} pedem de <strong>${redondo(j.de)} a ${redondo(j.ate)}</strong>.${j.level >= 50 ? ` Só o level dele vale <strong>${redondo(j.level)}</strong>.` : ''}`);
     }
@@ -533,7 +533,7 @@
     const px = passo(Math.max(...l.map(x => x.custo), conf.orcamento || 0) * 1.05), py = passo(Math.max(...l.map(x => x.poder)) * 1.05);
     const mx = Math.ceil(Math.max(...l.map(x => x.custo), conf.orcamento || 0) * 1.05 / px) * px, my = Math.ceil(Math.max(...l.map(x => x.poder)) * 1.05 / py) * py;
     const X = v => m.e + v / mx * (W - m.e - m.d), Y = v => H - m.b - v / my * (H - m.t - m.b);
-    const curto = v => (v >= 1e6 ? dec1(v / 1e6) + ' mi' : v >= 1e4 ? dec1(v / 1e3) + ' mil' : int(v)), dec1 = v => String(+v.toFixed(1)).replace('.', ',');
+    const curto = v => (v >= 1e6 ? dec1(v / 1e6) + 'M' : v >= 1e4 ? dec1(v / 1e3) + 'K' : int(v)), dec1 = v => String(+v.toFixed(1)).replace('.', ',');
     const vivas = l.filter(x => !x.superada).sort((a, b) => a.custo - b.custo);
     const eixo = (n, p) => Array.from({ length: Math.round(n / p) + 1 }, (_, i) => i * p);
     /* rótulo acima do ponto, senão abaixo, senão nenhum: a tabela e a dica completam */

@@ -217,10 +217,11 @@
   /* comissão do jogo na venda de Pokémon em gemas, por faixas */
   const liquido = v => v - Math.ceil(Math.min(v, 500) * 0.13 + Math.min(Math.max(v - 500, 0), 4500) * 0.1 + Math.max(v - 5000, 0) * 0.075);
   const NIVEIS = ['Sem base', 'Caro', 'Justo', '', 'Vale conferir', 'Compre', 'Imperdível'];
-  /* mesma escada no site e na extensão. ganho = lucro ÷ preço, vendendo pelo preço justo de venda e já sem a comissão */
-  function julgarPreco(preco, compra, venda, livre = liquido(venda), minimo = 100, teto = venda) {
+  /* Vale conferir pede folga: mesmo revendendo pelo preço de Compra, o mais baixo dos justos, ainda sobram 10% depois da comissão (base).
+     mesma escada no site e na extensão. ganho = lucro ÷ preço, vendendo pelo preço justo de venda e já sem a comissão */
+  function julgarPreco(preco, compra, venda, livre = liquido(venda), minimo = 100, teto = venda, base = liquido(compra)) {
     const lucro = Math.floor(livre - preco), ganho = livre / preco - 1;
-    const nivel = ganho >= 10 && lucro >= minimo ? 6 : ganho >= 2 && lucro >= minimo ? 5 : preco <= compra ? 4 : preco <= teto ? 2 : 1;
+    const nivel = ganho >= 10 && lucro >= minimo ? 6 : ganho >= 2 && lucro >= minimo ? 5 : preco <= base * 0.9 ? 4 : preco <= teto ? 2 : 1;
     return { nivel, rotulo: NIVEIS[nivel], lucro, ganho };
   }
 
