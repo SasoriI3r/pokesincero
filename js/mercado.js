@@ -111,13 +111,16 @@ globalThis.PS_MERCADO.vendas={"N":{"compra":[3.952,2.394e-7,3.575,6.265],"venda"
 /* Mega Stone já colocada: quem compra um Pokémon que já é Mega paga a pedra. Gemas a somar em [compra, venda, justo até].
    Normal e P5: 290 vendas de P5 de 12 a 29/12/2026, conferidas com 531 de outra base. Shiny: 366 vendas de 17 a 29/12/2026. */
 globalThis.PS_MERCADO.pedra={"comum":[650,900,1300],"shiny":[4700,5300,6300]};
+/* TM AoE e Z-Move já aplicados: a planilha de vendas não diz quem tem, então vale a proporção medida na Mega Stone.
+   Quem compra devolve metade do preço do item na nota sincera 2,5, mais 25% a cada ponto de nota, de 40% até o preço inteiro. [parte na nota 2,5, por ponto, mínimo] */
+globalThis.PS_MERCADO.tm=[0.5,0.25,0.4];
 /* Itens do build, em gemas, prontos: 10 fragmentos cada um. "frag" é o código do fragmento no Mercado do jogo.
    level: gemas pagas para chegar ao Nv 1.000; os outros seguem a XP do jogo (Nv 2.000 custa 8 vezes mais).
-   Preços iniciais do pokeidle.blog.br (menor preço em 04/12/2026). No site dá para trocar. */
-globalThis.PS_ITENS={ate:'04/12/2026',fonte:'referência',coinsPorGema:8e6,level:25,itens:{
-aoe:{nome:'TM AoE',frag:40530,preco:5740},
-zm:{nome:'Z-Move',frag:59194,preco:330},
-shinyStone:{nome:'Shiny Stone',frag:70012,preco:840},
-mega:{nome:'Mega Stone',frag:70014,preco:1180},
-megaShiny:{nome:'Mega Shiny Stone',frag:70015,preco:6500}
+   Menor preço do fragmento no Mercado em 29/12/2026, vezes 10. No site dá para trocar. */
+globalThis.PS_ITENS={ate:'29/12/2026',fonte:'Mercado do jogo',coinsPorGema:8e6,level:25,itens:{
+aoe:{nome:'TM AoE',frag:40530,preco:4330},
+zm:{nome:'Z-Move',frag:59194,preco:3490},
+shinyStone:{nome:'Shiny Stone',frag:70012,preco:450},
+mega:{nome:'Mega Stone',frag:70014,preco:1030},
+megaShiny:{nome:'Mega Shiny Stone',frag:70015,preco:6440}
 }};

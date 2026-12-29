@@ -201,7 +201,9 @@
     const M = MERCADO, nome = f.alvo || f.sp, cat = categoria(f), fama = M.formas[nome], cubo = (Math.max(1, f.lv) / 1000) ** 3, x = conf?.ajuste || {}, fator = M.fator[cat];
     const forca = Math.exp(M.a + M.poder * Math.log(poder100(f)) + (f.sh ? M.shiny : 0) + (M.pos + (f.sh ? M.posShiny : 0)) * posicaoForca(f)) * (fama || 1);
     const lv25 = (conf?.level ?? ITENS.level) / ITENS.level * cubo, [pc, pv, pt] = (/^Mega /.test(f.sp) && M.pedra?.[f.sh ? 'shiny' : 'comum']) || [0, 0, 0]; // já é Mega: a pedra colocada entra no preço
-    const V = M.vendas[f.sh ? 'S' : cat], sai = o => ({ ...o, compra: o.compra + pc, venda: o.venda + pv, teto: (o.teto || o.venda) + (V?.justo ? pt : pv), pede: o.pede + pv, de: o.de + pv, ate: o.ate + pv, pedra: pv, forca, banguela: banguela(f) });
+    /* AoE e Z-Move já aplicados valem uma parte do que custam, maior quanto melhor o Pokémon. Como nenhuma venda mostra quem tem, na Compra entra só metade disso */
+    const discos = (f.aoe ? precoItem('aoe', conf) : 0) + (f.zm ? precoItem('zm', conf) : 0), tm = discos && M.tm ? discos * limitar(M.tm[0] + M.tm[1] * (notaCategoria(nome, f).nota - 2.5), M.tm[2], 1) : 0;
+    const V = M.vendas[f.sh ? 'S' : cat], sai = o => { const compra = o.compra + pc, venda = o.venda + pv; return { ...o, compra: compra + tm / 2, venda: venda + tm, teto: (o.teto || o.venda) + (V?.justo ? pt : pv) + tm, pede: o.pede + pv + tm, de: o.de + pv + tm, ate: o.ate + pv + tm, pedra: pv, tm, semTm: { compra, venda }, forca, banguela: banguela(f) }; };
     if (V) { // direto das vendas reais. No Shiny, poucas espécies fogem da curva (V.formas), e o piso é o que a pessoa vê no Mercado
       const g = ex => (forca <= V.joelho ? forca ** ex : V.joelho ** ex * (forca / V.joelho) ** V.depois), so = V.formas?.[nome] || 1, conta = ([a, b, ex, l]) => (a + b * g(ex) + l * lv25) * so;
       if (f.sh) {
@@ -228,6 +230,12 @@
     const lucro = Math.floor(livre - preco), ganho = livre / preco - 1;
     const nivel = ganho >= 10 && lucro >= minimo ? 6 : ganho >= 2 && lucro >= minimo ? 5 : preco <= base * 0.9 ? 4 : preco <= teto ? 2 : 1;
     return { nivel, rotulo: NIVEIS[nivel], lucro, ganho };
+  }
+
+  /* Compre e Imperdível precisam se sustentar sem contar AoE e Z-Move, que são estimativa: senão, fica em Vale conferir */
+  function conferirTm(r, preco, c, cambio = 1, sobra = liquido) {
+    if (!c.tm || r.nivel < 5) return r; const v = c.semTm.venda * cambio, x = c.semTm.compra * cambio;
+    return julgarPreco(preco, x, v, sobra(v), 100 * cambio, v, sobra(x)).nivel >= 5 ? r : { ...r, nivel: 4, rotulo: NIVEIS[4] };
   }
 
   /* marca as ofertas superadas: existe outra tão forte quanto, ou mais, que não custa mais */
@@ -314,6 +322,6 @@
   }
 
   globalThis.PS = { STATS, LEVEL_TOPO, Q_MIN, Q_MAX, IV_MAX, LEVEL_MAX, REFINO_MAX, REFERENCIAS, especies, acharEspecie, norm, limitar, num,
-    ITENS, itensDoBuild, custoBuild, emGemas, precoItem, precoLevel, precoJusto, posicaoForca, banguela, ivAtaque, indicesAtaque, julgarPreco, liquido, NIVEIS, forca100, faixaForca, corForca, luta, CATEGORIAS, categoria, notaCategoria, regua, topo, card, levelPvp, poderDeLuta, classe, MERCADO, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, destinos, melhorAlvo, sanear, paraLink, deLink,
+    ITENS, itensDoBuild, custoBuild, emGemas, precoItem, precoLevel, precoJusto, posicaoForca, banguela, ivAtaque, indicesAtaque, julgarPreco, conferirTm, liquido, NIVEIS, forca100, faixaForca, corForca, luta, CATEGORIAS, categoria, notaCategoria, regua, topo, card, levelPvp, poderDeLuta, classe, MERCADO, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, destinos, melhorAlvo, sanear, paraLink, deLink,
     lerTexto, melhorias, evolucoes };
 })();

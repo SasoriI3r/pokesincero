@@ -131,7 +131,7 @@ test('build: cada item entra só quando falta, e os liga/desliga são independen
   assert.equal(n(c), 'mega1,aoe1,zm1'); assert.equal(n({ ...c, sh: 1 }), 'shinyStone2,megaShiny1,aoe1,zm1');
   assert.equal(n({ ...c, sp: 'Charizard', sh: 1, aoe: 1, zm: 1 }), 'megaShiny1'); assert.equal(n({ ...FICHA, aoe: 1, zm: 1 }), '');
   const t = (f, k) => PS.itensDoBuild(f, k).reduce((x, y) => x + (y.conta ? y.total : 0), 0);
-  assert.equal(t(c, SEM), 0); assert.equal(t(c, FULL), 1180 + 5740 + 330); assert.equal(t(c, { build: { mega: 1 }, itens: { mega: 900 } }), 900);
+  assert.equal(t(c, SEM), 0); { const I = PS.ITENS.itens; assert.equal(t(c, FULL), I.mega.preco + I.aoe.preco + I.zm.preco); } assert.equal(t(c, { build: { mega: 1 }, itens: { mega: 900 } }), 900);
   assert.equal(t({ ...c, lv: 1000 }, { build: { lv: 1 }, alvoLv: 2000 }), 175); assert.equal(t({ ...c, lv: 3000 }, { build: { lv: 1 }, alvoLv: 2000 }), 0);
 });
 test('lê AoE e Z-Move do texto do jogo', () => {
@@ -143,11 +143,11 @@ test('level: 25 gemas no Nv 1.000 e sempre na proporção da XP total do jogo', 
   assert.equal(PS.precoLevel(1000), 25); assert.equal(PS.precoLevel(2000), 200);
   for (const L of [1000, 2000, 5000, 9000]) assert.ok(Math.abs(PS.precoLevel(L) / PS.precoLevel(3000) / (xp(L) / xp(3000)) - 1) < 0.01, L);
 });
-test('preço justo: compra < venda < pedido, sobe com level e força, e não depende dos itens', () => {
+test('preço justo: compra < venda < pedido, sobe com level e força, e só muda com o que já está no Pokémon', () => {
   for (const [p, sh] of [[1, 0], [5, 0], [3, 1], [5, 1]]) for (const lv of [1, 500, 3000]) {
     const f = { ...FICHA, p, sh, lv }, j = PS.precoJusto(f), k = PS.precoJusto({ ...f, lv: lv + 1000 });
     assert.ok(j.compra < j.venda && j.venda < j.pede && k.compra > j.compra);
-    assert.deepEqual(PS.precoJusto({ ...f, aoe: 1, zm: 1, extra: 999, sp: f.sp }), j);
+    assert.deepEqual(PS.precoJusto({ ...f, extra: 999, preco: 7 }), j);
   }
   assert.deepEqual([[2, 0], [5, 0], [3, 1], [5, 1]].map(([p, sh]) => PS.precoJusto({ ...FICHA, p, sh }).conhecida), [true, true, true, false]);
 });
@@ -267,4 +267,11 @@ test('analisar-vendas: lê a planilha do jogo, separa contas ligadas, não mostr
   const r = roda('v.csv', cab + [L1(1, 'Zorvax', 'Zorvax22', 9000), ...Array.from({ length: 40 }, (_, i) => L1(i, 'aa' + 'bcdfgh'[i % 6] + 'q'.repeat(i % 5), 'zy' + 'klmnpr'[i % 6] + 'w'.repeat(i % 7), 1000 + i))].join('\n'));
   assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /Nome parecido: 1 /); assert.doesNotMatch(r.stdout, /Zorvax/); assert.match(r.stdout, /Sem os seis IVs/);
   const x = roda('x.csv', 'pokemon,preco\nCharmander,3\n'); assert.notEqual(x.status, 0); assert.match(x.stderr, /não é a planilha de vendas/); fs.rmSync(dir, { recursive: true });
+});
+test('AoE e Z-Move já aplicados entram no preço, mais em quem é bom, e não viram Compre sozinhos', () => {
+  const b = { sp: 'Abomasnow', alvo: 'Mega Abomasnow', p: 1, sh: 1, q: 1.278, iv: [23, 32, 7, 18, 31, 16], r: Array(6).fill(0), lv: 2767 }, a = PS.precoJusto(b), c = PS.precoJusto({ ...b, aoe: 1 }), aoe = PS.ITENS.itens.aoe.preco;
+  assert.ok(c.venda - a.venda > 0.7 * aoe && c.venda - a.venda <= aoe, c.venda - a.venda); assert.ok(Math.abs((c.compra - a.compra) * 2 - (c.venda - a.venda)) < 1e-6); assert.ok(PS.precoJusto({ ...b, aoe: 1, zm: 1 }).venda > c.venda);
+  const f = { ...b, sp: 'Snover', sh: 0, p: 5, q: 1, lv: 100, iv: Array(6).fill(9) }, x = PS.precoJusto({ ...f, aoe: 1 }); assert.ok(x.tm <= 0.41 * aoe, x.tm);
+  const r = PS.julgarPreco(300, x.compra, x.venda, undefined, 100, x.teto); assert.ok(r.nivel >= 5); assert.equal(PS.conferirTm(r, 300, x).rotulo, 'Vale conferir');
+  assert.equal(PS.precoJusto({ ...b, aoe: 1 }, { itens: { aoe: 1000 } }).tm < 1000, true);
 });

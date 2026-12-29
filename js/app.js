@@ -151,7 +151,7 @@
     const igual = conf.base === 'igual', duelo = nivelDuelo(), nivel = k => (igual ? duelo : F[k].lv);
     const R = {}; for (const k of LADOS) R[k] = PS.avaliar({ ...F[k], lv: nivel(k) });
     const a = R.A, b = R.B, J = {}, P = {}, L = {}, Q = {};
-    for (const k of LADOS) { J[k] = PS.precoJusto(F[k], conf); L[k] = PS.luta({ ...F[k], lv: nivel(k) }); Q[k] = PS.forca100(F[k]); const g = PS.emGemas(F[k], conf); P[k] = g ? { gemas: g, ...PS.julgarPreco(g, J[k].compra, J[k].venda, undefined, 100, J[k].teto) } : null; }
+    for (const k of LADOS) { J[k] = PS.precoJusto(F[k], conf); L[k] = PS.luta({ ...F[k], lv: nivel(k) }); Q[k] = PS.forca100(F[k]); const g = PS.emGemas(F[k], conf); P[k] = g ? { gemas: g, ...PS.conferirTm(PS.julgarPreco(g, J[k].compra, J[k].venda, undefined, 100, J[k].teto), g, J[k]) } : null; }
     marcar('base', conf.base);
     { const n = $('nivelDuelo'); if (n !== document.activeElement) n.value = int(duelo); n.style.width = Math.max(4, n.value.length) + 2.5 + 'ch'; $('nivelAuto').hidden = !conf.duelo;
       $('nivelTexto').textContent = !igual ? 'Desligado: cada um no level atual.' : conf.duelo ? 'Os dois neste level.' : F.A.lv === F.B.lv ? 'Os dois já estão neste level.' : `O ${F.A.lv < F.B.lv ? 'A' : 'B'} foi igualado ao mais alto.`; }

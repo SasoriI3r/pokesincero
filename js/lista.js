@@ -101,7 +101,7 @@ globalThis.PS_LISTA = (() => {
     j.itens = PS.itensDoBuild(f, conf).filter(x => x.conta); const extra = j.itens.reduce((t, x) => t + x.total, 0) + (f.extra || 0);
     if (!(f.preco > 0)) return j;
     j.gemas = PS.emGemas(f, conf); j.custo = Math.round(j.gemas + extra);
-    const sobra = v => (coins ? v * VENDA_EM_COINS : PS.liquido(v)), r = PS.julgarPreco(f.preco, j.compra, j.venda, sobra(j.venda), 100 * cambio, j.teto, sobra(j.compra)); j.nivel = r.nivel; j.lucro = r.lucro; j.lucroG = r.lucro / cambio;
+    const sobra = v => (coins ? v * VENDA_EM_COINS : PS.liquido(v)), r = PS.conferirTm(PS.julgarPreco(f.preco, j.compra, j.venda, sobra(j.venda), 100 * cambio, j.teto, sobra(j.compra)), f.preco, c, cambio, sobra); j.nivel = r.nivel; j.lucro = r.lucro; j.lucroG = r.lucro / cambio;
     if (j.banguela && !f.sh) j.nivel = cat === 'N' ? Math.min(j.nivel, 2) : j.nivel >= 5 && r.ganho >= 4 ? j.nivel : Math.min(j.nivel, 2); // difícil de revender: só passa muito barato
     else if (!coins && r.lucro > 0 && ((f.p === 5 && f.preco <= 5) || (f.sh && f.preco <= Math.min(350, c.piso * 0.7)))) j.nivel = 6; // preço que quase nunca aparece
     if (f.sh && !j.outland && j.forca >= 650) { j.p5 = comoP5(f, j.forca); j.forte = j.gemas <= j.p5; }
