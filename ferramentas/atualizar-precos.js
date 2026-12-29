@@ -15,7 +15,7 @@ function venda(sp, x) {
   const f = { sp, alvo: sp, p, sh: 0, iv: Array(6).fill(PS.limitar(iv / 6, 1, 32)), r: ZERO, lv }; let a = PS.Q_MIN, b = PS.Q_MAX;
   for (let k = 0; k < 16; k++) { const q = (a + b) / 2; if (PS.notaJogo(sp, PS.statsBase(sp, { ...f, q })) < nota) a = q; else b = q; }
   f.q = (a + b) / 2; f.alvo = PS.melhorAlvo(f); const j = PS.precoJusto(f), o = moeda === 'o' ? 1 : 0;
-  return { cat: p === 5 ? 'P5' : 'N', forca: j.forca, c: (lv / 1000) ** 3, lv, o, min, unit, venda: j.venda, y: 0 };
+  return { cat: p === 5 ? 'P5' : 'N', forca: j.forca, c: (lv / 1000) ** 3, lv, o, min, unit: unit / j.fator, venda: j.venda / j.fator, y: 0 }; // sem o reforço do Normal forte, que é fixo: a curva é ajustada por baixo dele
 }
 const REF = 6e6, prever = (t, v, dia) => Math.log(Math.exp(t[0]) + Math.exp(t[1]) * v.forca ** Math.exp(t[5]) + Math.exp(t[2]) * v.c) + t[3] * dia + t[4] * v.o;
 function minimizar(f, x0, passos = 1100) { // Nelder-Mead
@@ -58,7 +58,7 @@ async function precos() {
       const x = conta(novo[cat], 'venda', F, lv), y = conta(A, 'venda', F, lv), z = conta(novo[cat], 'compra', F, lv); if (!(z > 0 && z < x)) throw new Recusa(`${cat}: Compra não ficou abaixo da Venda`);
       if (x / y > 1.6 || x / y < 0.6) throw new Recusa(`${cat}: salto estranho, de ${y.toFixed(0)} para ${x.toFixed(0)} gemas (força ${F}, Nv ${lv})`);
     }
-    if (A.justo) { const k = conta(novo[cat], 'venda', 300, 500) / conta(A, 'venda', 300, 500); novo[cat].justo = A.justo.map((v, i) => (i === 2 ? v : +(v * k).toPrecision(4))); } // o teto do justo acompanha a Venda
+    { const F = cat === 'N' ? 120 : 300, k = conta(novo[cat], 'venda', F, 500) / conta(A, 'venda', F, 500); for (const n of ['justo', 'min', 'max']) if (A[n]) novo[cat][n] = A[n].map((v, i) => (i === 2 ? v : +(v * k).toPrecision(4))); } // o achado e os tetos acompanham a Venda
     if (!(novo[cat].cambio > 1 && novo[cat].cambio < 40)) throw new Recusa(cat + ': câmbio estranho');
   }
   console.log(linhas.join('\n')); if (op.has('--so-conferir')) { console.log(JSON.stringify(novo)); return false; }

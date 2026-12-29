@@ -179,7 +179,7 @@ test('mesma soma de stats, menos Força, vale bem menos; banguela é IV do ataqu
   const b = { sp: 'Charmander', alvo: 'Mega Charizard Y', p: 5, q: 1.3, sh: 0, r: Array(6).fill(0), lv: 100 }, fraco = { ...b, iv: [30, 10, 30, 1, 30, 10] }, forte = { ...b, iv: [16, 10, 16, 32, 16, 10] };
   assert.ok(PS.posicaoForca(forte) > PS.posicaoForca(fraco) + 0.1); assert.ok(PS.precoJusto(forte).venda > PS.precoJusto(fraco).venda * 1.3);
   assert.equal(PS.ivAtaque({ ...b, iv: [32, 32, 32, 15, 32, 32] }), 15); assert.ok(PS.banguela({ ...b, q: 1.8, iv: [32, 32, 32, 15, 32, 32] })); assert.ok(!PS.banguela({ ...b, p: 1, q: 0.8, iv: [1, 1, 1, 16, 1, 1] }));
-  const r = { sp: 'Rampardos', alvo: 'Rampardos', p: 4, q: 1.733, sh: 0, iv: [8, 20, 10, 10, 15, 15], r: Array(6).fill(0), lv: 495 }, j = PS.precoJusto(r); assert.ok(PS.forca100(r) >= 360 && !PS.banguela(r)); assert.ok(j.teto > j.venda * 2); assert.equal(PS.julgarPreco(j.venda * 2, j.compra, j.venda, undefined, 100, j.teto).rotulo, 'Justo');
+  const r = { sp: 'Rampardos', alvo: 'Rampardos', p: 4, q: 1.733, sh: 0, iv: [8, 20, 10, 10, 15, 15], r: Array(6).fill(0), lv: 495 }, j = PS.precoJusto(r); assert.ok(PS.forca100(r) >= 360 && !PS.banguela(r)); assert.ok(j.teto > j.venda * 1.4); assert.equal(PS.julgarPreco(j.venda * 1.4, j.compra, j.venda, undefined, 100, j.teto).rotulo, 'Justo');
 });
 test('Normal Nv 1.000 sai por uns 100 mi de coins, shiny nunca abaixo do piso, e o piso do dia manda', () => {
   const f = { sp: 'Pidgey', p: 1, q: 1, sh: 0, iv: Array(6).fill(16), r: Array(6).fill(0), lv: 1000 }; f.alvo = PS.melhorAlvo(f);
@@ -274,4 +274,10 @@ test('AoE e Z-Move já aplicados entram no preço, mais em quem é bom, e não v
   const f = { ...b, sp: 'Snover', sh: 0, p: 5, q: 1, lv: 100, iv: Array(6).fill(9) }, x = PS.precoJusto({ ...f, aoe: 1 }); assert.ok(x.tm <= 0.41 * aoe, x.tm);
   const r = PS.julgarPreco(300, x.compra, x.venda, undefined, 100, x.teto); assert.ok(r.nivel >= 5); assert.equal(PS.conferirTm(r, 300, x).rotulo, 'Vale conferir');
   assert.equal(PS.precoJusto({ ...b, aoe: 1 }, { itens: { aoe: 1000 } }).tm < 1000, true);
+});
+test('comprar e vender: do achado ao máximo que pagam, sem contar AoE nem Z-Move', () => {
+  const g = { sp: 'Garchomp', alvo: 'Mega Garchomp', p: 2, q: 1.8, sh: 0, lv: 1085, iv: [11, 26, 32, 10, 20, 28], r: Array(6).fill(0) }, j = PS.precoJusto(g); // vendas de parecidos em 28/12/2026: 15, 30, 49 e 86 gemas (1 em 8, 3 em 10, metade e 3 em 4)
+  assert.ok(j.comprar[0] > 12 && j.comprar[0] < 27, j.comprar[0]); assert.ok(j.comprar[1] > 25 && j.comprar[1] < 40); assert.ok(j.venda > 40 && j.venda < 65); assert.ok(j.vender[1] > 80 && j.vender[1] < 125, j.vender[1]);
+  assert.deepEqual(PS.precoJusto({ ...g, zm: 1, aoe: 1 }).vender, j.vender); assert.equal(j.comprar[1], j.vender[0]);
+  for (const p of [1, 5]) for (const sh of [0, 1]) for (const q of [0.8, 1.3, 1.8]) for (const lv of [1, 1000, 5000]) { const c = PS.precoJusto({ ...g, p, sh, q, lv }); assert.ok(c.comprar[0] < c.comprar[1] && c.vender[0] < c.vender[1] && c.vender[1] >= c.venda - 1e-6, [p, sh, q, lv].join()); }
 });

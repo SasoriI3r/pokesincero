@@ -84,15 +84,15 @@ for (const cat of ['P5', 'S', 'N']) {
   const E = [erroDe(novo.map(([v]) => e(v))), erroDe(novo.map(x => x[1]))], topo = novo.filter(([v]) => v.ns >= 5), vt = topo.length > 30 ? vies(topo.map(([v]) => e(v))) : 1, justo = parte(base, v => v.preco <= v.j.teto), centro = E[1] < E[0] * 0.97 || Math.abs(Math.log(vt)) > 0.12;
   diz(`\nO preço anda ${(100 * (Math.exp(7 * andou) - 1)).toFixed(0)}% por semana. Hoje ${parte(base, v => v.preco < v.j.compra)}% fecham abaixo da Compra (o certo é 30%), ${parte(base, v => v.preco < v.j.venda)}% abaixo da Venda (50%) e ${justo}% até o Justo (75%).`);
 
-  const curva = q => { const t = ajustar(treino, q, t0, meio, andou); return { v: [Math.exp(t[0]), Math.exp(t[1] - t[2] * meio), t[2], Math.exp(t[3])].map(x => +x.toPrecision(4)), pedra: Math.exp(t[4]) }; }, C = curva(0.3), D = curva(0.5), J = curva(0.75);
+  const curva = q => { const t = ajustar(treino, q, t0, meio, andou); return { v: [Math.exp(t[0]), Math.exp(t[1] - t[2] * meio), t[2], Math.exp(t[3])].map(x => +x.toPrecision(4)), pedra: Math.exp(t[4]) }; }, C = curva(0.3), D = curva(0.5), J = curva(0.75), A = curva(0.12);
   /* espécies que fogem da curva, puxadas para 1 quando há poucas vendas */
   const vale = (c, v) => c.v[0] + c.v[1] * Math.exp(v.lj) ** c.v[2] + c.v[3] * v.cub + (v.mega ? c.pedra : 0), g = new Map(); for (const v of l) (g.get(v.f.alvo) || g.set(v.f.alvo, []).get(v.f.alvo)).push(v.y - Math.log(vale(D, v)) - andou * v.d);
   const formas = Object.fromEntries([...g].filter(([, z]) => z.length >= 25).map(([k, z]) => [k, +Math.exp(med(z) * z.length / (z.length + 15)).toFixed(2)]).filter(([, x]) => Math.abs(x - 1) >= 0.08).sort());
-  diz(`\nConta nova: compra ${JSON.stringify(C.v)}, venda ${JSON.stringify(D.v)}, justo ${JSON.stringify(J.v)}${temMega > 30 ? `, pedra ${[C, D, J].map(x => Math.round(x.pedra)).join(' / ')} (${temMega} já Mega)` : ''}.${Object.keys(formas).length ? ' Espécies fora da curva: ' + Object.entries(formas).map(([k, x]) => k + ' ' + vez(x)).join(', ') + '.' : ''}`);
+  diz(`\nConta nova: compra ${JSON.stringify(C.v)}, venda ${JSON.stringify(D.v)}, justo ${JSON.stringify(J.v)}, min ${JSON.stringify(A.v)}${temMega > 30 ? `, pedra ${[C, D, J].map(x => Math.round(x.pedra)).join(' / ')} (${temMega} já Mega)` : ''}.${Object.keys(formas).length ? ' Espécies fora da curva: ' + Object.entries(formas).map(([k, x]) => k + ' ' + vez(x)).join(', ') + '.' : ''}`);
   const sobe = [0.01, 0.5, 0.99].every(p => { const v = { lj: pct(l.map(x => x.lj), p), cub: 0.001, mega: 0 }; return vale(C, v) < vale(D, v) && vale(D, v) < vale(J, v); });
   if (!exatas) diz('**Recomendação: não gravar.** Faltam vendas com os seis IVs.');
   else if (!sobe) diz('**Recomendação: não gravar.** Compra, Venda e Justo se cruzaram; confira os dados.');
-  else if (centro) { diz(`**Recomendação: trocar a conta do ${NOME[cat]}.** ${E[1] < E[0] * 0.97 ? `O erro cai de ${vez(E[0])} para ${vez(E[1])} vez.` : `Os de nota 5 ou mais fecham a ${vez(vt)} vez a Venda de hoje.`}`); grava[cat] = { compra: C.v, venda: D.v, justo: J.v, formas }; if (temMega >= 100) grava[cat].pedra = [C, D, J].map(x => Math.round(x.pedra / 50) * 50); }
+  else if (centro) { diz(`**Recomendação: trocar a conta do ${NOME[cat]}.** ${E[1] < E[0] * 0.97 ? `O erro cai de ${vez(E[0])} para ${vez(E[1])} vez.` : `Os de nota 5 ou mais fecham a ${vez(vt)} vez a Venda de hoje.`}`); grava[cat] = { compra: C.v, venda: D.v, justo: J.v, min: A.v, formas }; if (temMega >= 100) grava[cat].pedra = [C, D, J].map(x => Math.round(x.pedra / 50) * 50); }
   else if (justo < 68 || justo > 82) { diz('**Recomendação: manter Compra e Venda, trocar só o Justo.**'); grava[cat] = { justo: J.v }; }
   else diz('**Recomendação: manter.** As vendas confirmam os preços de hoje.');
 
