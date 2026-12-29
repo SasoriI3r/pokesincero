@@ -42,7 +42,7 @@ async function precos() {
   const ind = await baixar(FONTE + 'indice.json'), ate = Number(ind.ate); if (!(ate > 1.7e12) || !ind.especies) throw new Error('índice em formato novo');
   if (ate <= (M.vendasAte || 0) && !op.has('--forcar')) { console.log('Preços: a fonte não tem vendas novas (' + dataBr(ate) + ').'); return false; }
   const slugs = Object.keys(ind.especies), V = [], falhas = []; let i = 0;
-  await Promise.all(Array.from({ length: 12 }, async () => { while (i < slugs.length) { const s = slugs[i++]; try { const j = await baixar(FONTE + s + '.json'), sp = PS.acharEspecie(j.especie); if (sp && !PS.especies.get(sp).lendario) for (const x of j.vendas) { const v = venda(sp, x); if (v) V.push(v); } } catch { falhas.push(s); } } }));
+  await Promise.all(Array.from({ length: 12 }, async () => { while (i < slugs.length) { const s = slugs[i++]; try { const j = await baixar(FONTE + s + '.json'), sp = PS.acharEspecie(j.especie); if (sp && !PS.especies.get(sp).lendario && !/^Mega /.test(sp)) /* quem já é Mega leva a pedra no preço */ for (const x of j.vendas) { const v = venda(sp, x); if (v) V.push(v); } } catch { falhas.push(s); } } }));
   if (falhas.length > slugs.length * 0.05) throw new Error(falhas.length + ' de ' + slugs.length + ' espécies não baixaram');
   V.sort((a, b) => a.min - b.min); const fim = V.reduce((m, v) => Math.max(m, v.min), 0), novo = JSON.parse(JSON.stringify(M.vendas)), linhas = [];
   for (const [cat, minimo, max] of [['N', 15000, 12000], ['P5', 1200, 9000]]) {
@@ -58,6 +58,7 @@ async function precos() {
       const x = conta(novo[cat], 'venda', F, lv), y = conta(A, 'venda', F, lv), z = conta(novo[cat], 'compra', F, lv); if (!(z > 0 && z < x)) throw new Recusa(`${cat}: Compra não ficou abaixo da Venda`);
       if (x / y > 1.6 || x / y < 0.6) throw new Recusa(`${cat}: salto estranho, de ${y.toFixed(0)} para ${x.toFixed(0)} gemas (força ${F}, Nv ${lv})`);
     }
+    if (A.justo) { const k = conta(novo[cat], 'venda', 300, 500) / conta(A, 'venda', 300, 500); novo[cat].justo = A.justo.map((v, i) => (i === 2 ? v : +(v * k).toPrecision(4))); } // o teto do justo acompanha a Venda
     if (!(novo[cat].cambio > 1 && novo[cat].cambio < 40)) throw new Recusa(cat + ': câmbio estranho');
   }
   console.log(linhas.join('\n')); if (op.has('--so-conferir')) { console.log(JSON.stringify(novo)); return false; }

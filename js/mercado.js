@@ -104,8 +104,12 @@ fator:{P5:[0.32,0.51],S:[0.48,0.64],SP5:[0.48,0.64]},piso:{shiny:400},queda:{S:0
    Preços absurdos, baratos ou caros, ficam de fora: em cada faixa de força e level, sai quem está a mais de 3 desvios da mediana.
    preço = piso + fator × força^expo + level × (level ÷ 1000)³, com [piso, fator, expo, level]. compra: 7 em cada 10 fecharam acima; venda: metade.
    forte: Normal com Força 360 ou mais varia muito; 3 em cada 10 fecharam acima de 2,3 vezes a venda. Até o teto, o preço ainda é justo.
+   justo: até onde o P5 ainda é justo. 3 em cada 4 vendas fecharam abaixo disso (1.711 vendas com os seis IVs, sem contas ligadas nem Outland).
    Acima do joelho há poucas vendas, e o preço cresce mais devagar (expoente "depois"). cambio: milhões de coins por gema nas vendas. */
-globalThis.PS_MERCADO.vendas={"N":{"compra":[3.952,2.394e-07,3.575,6.265],"venda":[4.37,5.848e-08,4.048,10.42],"joelho":200,"depois":1,"cambio":6.6,"forte":{"de":360,"teto":2.3}},"P5":{"compra":[8.134,0.02349,1.418,20.38],"venda":[8.871,0.04838,1.379,26.88],"joelho":2000,"depois":0.5,"cambio":4.2}};
+globalThis.PS_MERCADO.vendas={"N":{"compra":[3.952,2.394e-07,3.575,6.265],"venda":[4.37,5.848e-08,4.048,10.42],"joelho":200,"depois":1,"cambio":6.6,"forte":{"de":360,"teto":2.3}},"P5":{"compra":[8.134,0.02349,1.418,20.38],"venda":[8.871,0.04838,1.379,26.88],"joelho":2000,"depois":0.5,"cambio":4.2,"justo":[12,0.4183,1.119,27.13]}};
+/* Mega Stone já colocada: quem compra um Pokémon que já é Mega paga a pedra. Gemas a somar em [compra, venda, justo até].
+   Normal e P5: 290 vendas de P5 de 12 a 29/12/2026, conferidas com 531 de outra base. Shiny: estimativa por 733 anúncios. */
+globalThis.PS_MERCADO.pedra={"comum":[650,900,1300],"shiny":[3600,4800,4800]};
 /* Itens do build, em gemas, prontos: 10 fragmentos cada um. "frag" é o código do fragmento no Mercado do jogo.
    level: gemas pagas para chegar ao Nv 1.000; os outros seguem a XP do jogo (Nv 2.000 custa 8 vezes mais).
    Preços iniciais do pokeidle.blog.br (menor preço em 04/12/2026). No site dá para trocar. */

@@ -17,6 +17,7 @@ Continua precisando de confirmação: apagar dados ou histórico e mudar configu
 - Os termos do pokeidle.io (seção 5, texto lido em 29/12/2026) permitem extensões e sites que servem só para consultar e analisar, e proíbem qualquer programa de fora que jogue, clique, negocie ou mande comandos. A extensão só pode ler a tela: nada de clicar, buscar, comprar ou atualizar o Mercado. Releia pokeidle.io/terms antes de cada versão dela.
 - O manual do projeto (regras, preços, META, o que foi aprovado e reprovado) é particular: artefato “Manual PokeSincero e PokeGarimpo” do dono.
 - `precos.json` é a tabela de preços e META que a extensão baixa sozinha. Mudou `js/mercado.js`? Rode `node ferramentas/precos.js` e publique: não precisa de versão nova da extensão. A lista de META se edita no próprio `precos.json`; depois rode com `--meta`.
+- Em `js/mercado.js`, `vendas.P5.justo` é até onde 3 em cada 4 vendas fecham (o Caro começa depois) e `pedra` é o que se paga a mais por quem já é Mega. O programa diário ajusta o primeiro junto com a Venda e não mexe no segundo.
 - `js/dados.js` e `js/nucleo.js` também são usados pela extensão: mudou aqui, avise que ela precisa de versão nova.
 
 ## Página Ofertas

@@ -84,7 +84,7 @@ globalThis.PS_LISTA = (() => {
   /* ---------- avaliação de um anúncio: a mesma escada de preço do resto do site, com as regras de quem revende ---------- */
   /* quanto se paga num P5 da mesma forma com essa Força, no mesmo level: a régua para saber se um shiny forte está barato */
   function comoP5(f, forca) {
-    const g = t => ({ sp: f.alvo, alvo: f.alvo, p: 5, sh: 0, q: PS.Q_MIN + t * (PS.Q_MAX - PS.Q_MIN), iv: Array(6).fill(1 + 31 * t), r: [0, 0, 0, 0, 0, 0], lv: f.lv }); let a = 0, b = 1;
+    const g = t => ({ sp: f.sp, alvo: f.alvo, p: 5, sh: 0, q: PS.Q_MIN + t * (PS.Q_MAX - PS.Q_MIN), iv: Array(6).fill(1 + 31 * t), r: [0, 0, 0, 0, 0, 0], lv: f.lv }); let a = 0, b = 1;
     if (PS.forca100(g(1)) > forca) for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (PS.forca100(g(m)) < forca) a = m; else b = m; }
     return PS.precoJusto(g(b)).compra;
   }
@@ -94,7 +94,7 @@ globalThis.PS_LISTA = (() => {
     const cambio = coins ? PS.MERCADO.vendas[cat === 'N' ? 'N' : 'P5'].cambio * 1e6 : 1, uso = usoNoMeta(f.sp, META), luta = n || !lido?.pve ? PS.luta(n ? { ...f, lv: n } : f) : lido;
     const j = { cat, coins, forca: lido?.forca ?? PS.forca100(f), nota: lido?.nota ?? PS.notaCategoria(f.alvo, f).nota, compra: lido?.compra ?? c.compra * cambio, venda: lido?.venda ?? c.venda * cambio, conjunto: PS.poder100(f),
       jogo: PS.notaJogo(f.sp, PS.statsBase(f.sp, f)), pve: luta.pve, pvp: luta.pvp, hp: luta.hp, ivAtq: PS.ivAtaque(f), at, tipos: especie.tipos, outland: PS.especies.get(f.sp).exclusiva, uso, meta: o.meta != null ? Boolean(o.meta) : Boolean(uso && (uso.pvp || uso.hunt)), nivel: 0, rotulo: 'Sem preço', lucro: null, gemas: null, custo: null };
-    const forte = PS.MERCADO.vendas.N.forte, muitoForte = cat === 'N' && Boolean(forte) && j.forca >= forte.de; j.teto = j.venda * (muitoForte ? forte.teto : 1);
+    const forte = PS.MERCADO.vendas.N.forte, muitoForte = cat === 'N' && Boolean(forte) && j.forca >= forte.de; j.teto = lido ? j.venda * (cat === 'N' && !muitoForte ? 1 : c.teto / c.venda) : c.teto * cambio;
     /* sem os seis IVs nem a Força, só dá para afirmar que é banguela quando nem no melhor caso o IV do ataque chega a 16 */
     j.banguela = o.exato || lido ? j.ivAtq < 16 : (o.ivt - (6 - at.length)) / at.length < 16;
     j.tanque = Boolean(o.exato && (f.iv[0] + f.iv[2] + f.iv[4]) / 3 >= 26); j.cor = PS.corForca(f.alvo, cat, j.forca);

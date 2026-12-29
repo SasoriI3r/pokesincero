@@ -200,11 +200,12 @@
     if (f.alvo && !especies.get(f.alvo).mega && opcoes(f.alvo)[0] !== f.alvo) f = { ...f, alvo: melhorAlvo({ ...f, sp: f.alvo }) };
     const M = MERCADO, nome = f.alvo || f.sp, cat = categoria(f), fama = M.formas[nome], cubo = (Math.max(1, f.lv) / 1000) ** 3, x = conf?.ajuste || {}, fator = M.fator[cat];
     const forca = Math.exp(M.a + M.poder * Math.log(poder100(f)) + (f.sh ? M.shiny : 0) + (M.pos + (f.sh ? M.posShiny : 0)) * posicaoForca(f)) * (fama || 1);
-    const lv25 = (conf?.level ?? ITENS.level) / ITENS.level * cubo, sai = o => ({ ...o, forca, banguela: banguela(f) });
+    const lv25 = (conf?.level ?? ITENS.level) / ITENS.level * cubo, [pc, pv, pt] = (/^Mega /.test(f.sp) && M.pedra?.[f.sh ? 'shiny' : 'comum']) || [0, 0, 0]; // já é Mega: a pedra colocada entra no preço
+    const sai = o => ({ ...o, compra: o.compra + pc, venda: o.venda + pv, teto: (o.teto || o.venda) + (cat === 'P5' ? pt : pv), pede: o.pede + pv, de: o.de + pv, ate: o.ate + pv, pedra: pv, forca, banguela: banguela(f) });
     if (!f.sh) { // Normal e P5: direto das vendas reais
       const V = M.vendas[cat], g = ex => (forca <= V.joelho ? forca ** ex : V.joelho ** ex * (forca / V.joelho) ** V.depois), conta = ([a, b, ex, l]) => a + b * g(ex) + l * lv25;
       const compra = conta(V.compra), venda = conta(V.venda), pede = Math.max(venda * 1.15, forca + (cat === 'N' ? M.nivelNormal : M.nivel) * cubo);
-      return sai({ compra, venda, teto: V.forte && forca100(f) >= V.forte.de ? venda * V.forte.teto : venda, pede, level: V.venda[3] * lv25, de: pede * M.faixa[0], ate: pede * M.faixa[1], piso: V.venda[0], conhecida: true });
+      return sai({ compra, venda, teto: V.justo && !especies.get(nome).exclusiva ? Math.max(venda, conta(V.justo)) : V.forte && forca100(f) >= V.forte.de ? venda * V.forte.teto : venda, pede, level: V.venda[3] * lv25, de: pede * M.faixa[0], ate: pede * M.faixa[1], piso: V.venda[0], conhecida: true });
     }
     const level = M.levelShiny * lv25, p = x.piso || M.piso.shiny, pede = Math.max(p, forca + M.nivel * cubo);
     return sai({ compra: Math.max(p * 0.75, forca * fator[0] * (x.compra || 1) + level), venda: Math.max(p, forca * fator[1] * (x.venda || 1) + level), pede, level, de: Math.max(p, pede * M.faixa[0]), ate: Math.max(p * 1.3, pede * M.faixa[1]), piso: p, conhecida: Boolean(fama) && f.p < 5 });

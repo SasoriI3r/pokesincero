@@ -243,3 +243,13 @@ test('sem os seis IVs, só junta com a mesma Força ou o mesmo vendedor', () => 
   assert.equal(L.repetidos([o('1', 1, 'ana'), o('2', 2, 'bia')]).size, 0); assert.equal(L.repetidos([o('1', 1, 'ana'), o('2', 2, 'ana')]).get('1')[0].id, '2');
   assert.equal(L.repetidos([o('1', 1, 'ana', 500), o('2', 2, 'bia', 500)]).size, 2); assert.equal(L.repetidos([o('1', 1, 'ana', 500), o('2', 2, 'bia', 510)]).size, 0);
 });
+test('P5: Justo vai até onde 3 em cada 4 vendas fecharam, e o topo tem menos folga', () => {
+  const j = q => PS.precoJusto({ sp: 'Charmander', alvo: 'Mega Charizard Y', p: 5, sh: 0, q, iv: Array(6).fill(q > 1.5 ? 28 : 16), r: Array(6).fill(0), lv: 100 }), folga = x => x.teto / x.venda;
+  const fraco = j(1), forte = j(1.7); assert.ok(folga(fraco) > 1.6 && folga(fraco) < 2.4, folga(fraco)); assert.ok(folga(forte) >= 1 && folga(forte) < 1.45, folga(forte)); assert.ok(forte.venda > 10 * fraco.venda);
+  assert.equal(PS.julgarPreco(fraco.venda * 1.3, fraco.compra, fraco.venda, undefined, 100, fraco.teto).rotulo, 'Justo');
+});
+test('quem já é Mega vale a pedra a mais, e a comparação com um P5 não conta a pedra de graça', () => {
+  const b = { alvo: 'Mega Charizard Y', p: 5, sh: 0, q: 1.4, iv: Array(6).fill(20), r: Array(6).fill(0), lv: 1500 }, a = PS.precoJusto({ ...b, sp: 'Charizard' }), m = PS.precoJusto({ ...b, sp: 'Mega Charizard Y' });
+  assert.equal(Math.round(m.venda - a.venda), 900); assert.equal(Math.round(m.compra - a.compra), 650); assert.ok(m.teto - a.teto > 900);
+  const n = PS.precoJusto({ ...b, p: 3, sp: 'Mega Charizard Y' }), n0 = PS.precoJusto({ ...b, p: 3, sp: 'Charizard' }); assert.equal(Math.round(n.teto - n0.teto), 900);
+});
