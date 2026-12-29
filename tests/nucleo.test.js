@@ -281,3 +281,7 @@ test('comprar e vender: do achado ao máximo que pagam, sem contar AoE nem Z-Mov
   assert.deepEqual(PS.precoJusto({ ...g, zm: 1, aoe: 1 }).vender, j.vender); assert.equal(j.comprar[1], j.vender[0]);
   for (const p of [1, 5]) for (const sh of [0, 1]) for (const q of [0.8, 1.3, 1.8]) for (const lv of [1, 1000, 5000]) { const c = PS.precoJusto({ ...g, p, sh, q, lv }); assert.ok(c.comprar[0] < c.comprar[1] && c.vender[0] < c.vender[1] && c.vender[1] >= c.venda - 1e-6, [p, sh, q, lv].join()); }
 });
+test('Forte e barato nunca é Caro: o Numel shiny do print, a 1.300, vale uns 600', () => {
+  const o = p => ({ f: PS.sanear({ sp: 'Numel', p: 1, sh: 1, q: 1.053, lv: 307, iv: [20, 32, 24, 32, 19, 18], preco: p }), v: '', t: 0, id: '', exato: true, ivt: 145 }), caro = L.avaliar(o(1300)), bom = L.avaliar(o(700));
+  assert.ok(caro.forca >= 650 && caro.p5 > 1300); assert.equal(caro.rotulo, 'Caro'); assert.equal(bom.rotulo, 'Forte e barato');
+});
