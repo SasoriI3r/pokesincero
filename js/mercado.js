@@ -7,7 +7,7 @@
    fator: quanto da parte da força se paga de verdade. 7 em cada 10 vendas fecharam acima do primeiro número e metade acima do segundo.
    piso: o shiny mais barato que sempre acha comprador (27/12/2026).
    queda: quanto o preço cai por dia. */
-globalThis.PS_MERCADO={ate:'27/12/2026',vendasAte:1798361993355,n:12636,a:-21.104,poder:4.386,shiny:1.144,pos:2.40,posShiny:-0.47,nivel:63,nivelNormal:15,levelShiny:50,
+globalThis.PS_MERCADO={ate:'29/12/2026',vendasAte:1798361993355,n:12636,a:-21.104,poder:4.386,shiny:1.144,pos:2.40,posShiny:-0.47,nivel:63,nivelNormal:15,levelShiny:50,
 fator:{P5:[0.32,0.51],S:[0.48,0.64],SP5:[0.48,0.64]},piso:{shiny:400},queda:{S:0.028,P5:0.015,N:0},faixa:[0.66,1.61],formas:{"Ancient Dragonite":0.98,
 "Annihilape":1.04,
 "Arcanine":1.34,
@@ -105,11 +105,12 @@ fator:{P5:[0.32,0.51],S:[0.48,0.64],SP5:[0.48,0.64]},piso:{shiny:400},queda:{S:0
    preço = piso + fator × força^expo + level × (level ÷ 1000)³, com [piso, fator, expo, level]. compra: 7 em cada 10 fecharam acima; venda: metade.
    forte: Normal com Força 360 ou mais varia muito; 3 em cada 10 fecharam acima de 2,3 vezes a venda. Até o teto, o preço ainda é justo.
    justo: até onde o P5 ainda é justo. 3 em cada 4 vendas fecharam abaixo disso (1.711 vendas com os seis IVs, sem contas ligadas nem Outland).
+   S (Shiny): 4.820 vendas de 17 a 29/12/2026, sem contas ligadas nem Outland; 2.406 com os seis IVs. formas: espécies que fogem da curva.
    Acima do joelho há poucas vendas, e o preço cresce mais devagar (expoente "depois"). cambio: milhões de coins por gema nas vendas. */
-globalThis.PS_MERCADO.vendas={"N":{"compra":[3.952,2.394e-07,3.575,6.265],"venda":[4.37,5.848e-08,4.048,10.42],"joelho":200,"depois":1,"cambio":6.6,"forte":{"de":360,"teto":2.3}},"P5":{"compra":[8.134,0.02349,1.418,20.38],"venda":[8.871,0.04838,1.379,26.88],"joelho":2000,"depois":0.5,"cambio":4.2,"justo":[12,0.4183,1.119,27.13]}};
+globalThis.PS_MERCADO.vendas={"N":{"compra":[3.952,2.394e-7,3.575,6.265],"venda":[4.37,5.848e-8,4.048,10.42],"joelho":200,"depois":1,"cambio":6.6,"forte":{"de":360,"teto":2.3}},"P5":{"compra":[8.134,0.02349,1.418,20.38],"venda":[8.871,0.04838,1.379,26.88],"joelho":2000,"depois":0.5,"cambio":4.2,"justo":[12,0.4183,1.119,27.13]},"S":{"joelho":100000,"depois":1,"cambio":4.2,"compra":[280.4,0.01226,1.407,35.44],"venda":[294.2,0.01922,1.38,43.99],"justo":[336.5,0.03714,1.337,58.04],"formas":{"Magmortar":1.16,"Mega Blastoise":1.09,"Mega Charizard Y":1.11,"Mega Feraligatr":1.17,"Mega Garchomp":0.88,"Mega Gyarados":1.14,"Mega Lucario Z":1.12,"Mega Meganium":1.12,"Mega Raichu Y":0.91,"Mega Swampert":1.1,"Rampardos":1.09,"Vaporeon":1.56,"Wormadam":0.76}}};
 /* Mega Stone já colocada: quem compra um Pokémon que já é Mega paga a pedra. Gemas a somar em [compra, venda, justo até].
-   Normal e P5: 290 vendas de P5 de 12 a 29/12/2026, conferidas com 531 de outra base. Shiny: estimativa por 733 anúncios. */
-globalThis.PS_MERCADO.pedra={"comum":[650,900,1300],"shiny":[3600,4800,4800]};
+   Normal e P5: 290 vendas de P5 de 12 a 29/12/2026, conferidas com 531 de outra base. Shiny: 366 vendas de 17 a 29/12/2026. */
+globalThis.PS_MERCADO.pedra={"comum":[650,900,1300],"shiny":[4700,5300,6300]};
 /* Itens do build, em gemas, prontos: 10 fragmentos cada um. "frag" é o código do fragmento no Mercado do jogo.
    level: gemas pagas para chegar ao Nv 1.000; os outros seguem a XP do jogo (Nv 2.000 custa 8 vezes mais).
    Preços iniciais do pokeidle.blog.br (menor preço em 04/12/2026). No site dá para trocar. */

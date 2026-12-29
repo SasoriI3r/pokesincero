@@ -253,3 +253,18 @@ test('quem já é Mega vale a pedra a mais, e a comparação com um P5 não cont
   assert.equal(Math.round(m.venda - a.venda), 900); assert.equal(Math.round(m.compra - a.compra), 650); assert.ok(m.teto - a.teto > 900);
   const n = PS.precoJusto({ ...b, p: 3, sp: 'Mega Charizard Y' }), n0 = PS.precoJusto({ ...b, p: 3, sp: 'Charizard' }); assert.equal(Math.round(n.teto - n0.teto), 900);
 });
+test('Shiny segue as vendas reais: os tops valem mais que na conta antiga, e Compra, Venda e Justo não se cruzam', () => {
+  const V = PS.MERCADO.vendas.S, j = (iv, q, ex = {}) => PS.precoJusto({ sp: 'Charmander', alvo: 'Mega Charizard Y', p: 1, sh: 1, q, iv: Array(6).fill(iv), r: Array(6).fill(0), lv: 20, ...ex });
+  for (const x of [j(16, 1), j(20, 1.2), j(28, 1.5), j(32, 1.8)]) assert.ok(x.compra < x.venda && x.venda < x.teto, [x.compra, x.venda, x.teto].join());
+  assert.ok(j(28, 1.5).venda > 8 * j(16, 1).venda); assert.ok(V.formas.Vaporeon > 1.2);
+  assert.ok(j(20, 1.2, { sp: 'Mega Charizard Y' }).venda - j(20, 1.2).venda > 3000);
+  assert.ok(PS.precoJusto({ sp: 'Pidgey', alvo: 'Mega Pidgeot', p: 1, sh: 1, q: 0.8, iv: Array(6).fill(1), r: Array(6).fill(0), lv: 1 }).venda >= PS.MERCADO.piso.shiny);
+});
+test('analisar-vendas: lê a planilha do jogo, separa contas ligadas, não mostra nicks e recusa outro arquivo', () => {
+  const { spawnSync } = require('node:child_process'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vendas-'));
+  const prog = path.join(__dirname, '../.claude/skills/analisar-vendas/scripts/analisar.js'), roda = (nome, t) => { const a = path.join(dir, nome); fs.writeFileSync(a, t); return spawnSync(process.execPath, [prog, a], { encoding: 'utf8' }); };
+  const cab = '\ufeffData;Tipo;Item;Quantidade;Moeda;Valor total;Valor unitário;Vendedor;Comprador;Nível;Shiny;Nota;IV total;Potência;Qualidade\n', L1 = (i, de, para, preco) => `2026-12-2${i % 9} 10:0${i % 9};Pokemon;Charmander Nv 20;1;Gemas;${preco};${preco};${de};${para};20;sim;5,9${i % 90};11${i % 9};1;1,1${i % 9}`;
+  const r = roda('v.csv', cab + [L1(1, 'Zorvax', 'Zorvax22', 9000), ...Array.from({ length: 40 }, (_, i) => L1(i, 'aa' + 'bcdfgh'[i % 6] + 'q'.repeat(i % 5), 'zy' + 'klmnpr'[i % 6] + 'w'.repeat(i % 7), 1000 + i))].join('\n'));
+  assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /Nome parecido: 1 /); assert.doesNotMatch(r.stdout, /Zorvax/); assert.match(r.stdout, /Sem os seis IVs/);
+  const x = roda('x.csv', 'pokemon,preco\nCharmander,3\n'); assert.notEqual(x.status, 0); assert.match(x.stderr, /não é a planilha de vendas/); fs.rmSync(dir, { recursive: true });
+});

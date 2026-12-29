@@ -201,9 +201,13 @@
     const M = MERCADO, nome = f.alvo || f.sp, cat = categoria(f), fama = M.formas[nome], cubo = (Math.max(1, f.lv) / 1000) ** 3, x = conf?.ajuste || {}, fator = M.fator[cat];
     const forca = Math.exp(M.a + M.poder * Math.log(poder100(f)) + (f.sh ? M.shiny : 0) + (M.pos + (f.sh ? M.posShiny : 0)) * posicaoForca(f)) * (fama || 1);
     const lv25 = (conf?.level ?? ITENS.level) / ITENS.level * cubo, [pc, pv, pt] = (/^Mega /.test(f.sp) && M.pedra?.[f.sh ? 'shiny' : 'comum']) || [0, 0, 0]; // já é Mega: a pedra colocada entra no preço
-    const sai = o => ({ ...o, compra: o.compra + pc, venda: o.venda + pv, teto: (o.teto || o.venda) + (cat === 'P5' ? pt : pv), pede: o.pede + pv, de: o.de + pv, ate: o.ate + pv, pedra: pv, forca, banguela: banguela(f) });
-    if (!f.sh) { // Normal e P5: direto das vendas reais
-      const V = M.vendas[cat], g = ex => (forca <= V.joelho ? forca ** ex : V.joelho ** ex * (forca / V.joelho) ** V.depois), conta = ([a, b, ex, l]) => a + b * g(ex) + l * lv25;
+    const V = M.vendas[f.sh ? 'S' : cat], sai = o => ({ ...o, compra: o.compra + pc, venda: o.venda + pv, teto: (o.teto || o.venda) + (V?.justo ? pt : pv), pede: o.pede + pv, de: o.de + pv, ate: o.ate + pv, pedra: pv, forca, banguela: banguela(f) });
+    if (V) { // direto das vendas reais. No Shiny, poucas espécies fogem da curva (V.formas), e o piso é o que a pessoa vê no Mercado
+      const g = ex => (forca <= V.joelho ? forca ** ex : V.joelho ** ex * (forca / V.joelho) ** V.depois), so = V.formas?.[nome] || 1, conta = ([a, b, ex, l]) => (a + b * g(ex) + l * lv25) * so;
+      if (f.sh) {
+        const p = x.piso || M.piso.shiny, venda = Math.max(p, conta(V.venda) * (x.venda || 1)), pede = Math.max(venda * 1.15, forca + M.nivel * cubo);
+        return sai({ compra: Math.max(p * 0.75, conta(V.compra) * (x.compra || 1)), venda, teto: Math.max(venda, conta(V.justo) * (x.venda || 1)), pede, level: V.venda[3] * lv25, de: Math.max(p, pede * M.faixa[0]), ate: Math.max(p * 1.3, pede * M.faixa[1]), piso: p, conhecida: f.p < 5 });
+      }
       const compra = conta(V.compra), venda = conta(V.venda), pede = Math.max(venda * 1.15, forca + (cat === 'N' ? M.nivelNormal : M.nivel) * cubo);
       return sai({ compra, venda, teto: V.justo && !especies.get(nome).exclusiva ? Math.max(venda, conta(V.justo)) : V.forte && forca100(f) >= V.forte.de ? venda * V.forte.teto : venda, pede, level: V.venda[3] * lv25, de: pede * M.faixa[0], ate: pede * M.faixa[1], piso: V.venda[0], conhecida: true });
     }
