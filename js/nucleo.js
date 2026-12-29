@@ -240,6 +240,15 @@
     return julgarPreco(preco, x, v, sobra(v), 100 * cambio, v, sobra(x)).nivel >= 5 ? r : { ...r, nivel: 4, rotulo: NIVEIS[4] };
   }
 
+  /* shiny contra um P5 da mesma forma, com a mesma Força e no mesmo level, os dois prontos: preço mais as pedras que faltam.
+     Quando nenhum P5 chega nessa Força, o shiny é o único caminho, e barato é pagar até o que metade dos shiny iguais custou */
+  function contraP5(f, gemas, conf, forca = forca100(f)) {
+    const pronto = g => itensDoBuild({ ...g, aoe: 1, zm: 1 }, { itens: conf?.itens, build: { evo: 1, mega: 1 } }).reduce((t, x) => t + x.total, 0), P = t => ({ ...f, p: 5, sh: 0, q: Q_MIN + t * (Q_MAX - Q_MIN), iv: rep(1 + 31 * t), r: rep(0), aoe: 0, zm: 0, extra: null });
+    if (forca > faixaForca(f.alvo, 'P5')[1]) return { alcanca: false, barato: gemas <= precoJusto(f, conf).semTm.venda };
+    let a = 0, b = 1; for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (forca100(P(m)) < forca) a = m; else b = m; }
+    const p5 = precoJusto(P(b), conf).compra, este = gemas + pronto(f), outro = p5 + pronto(P(b)); return { alcanca: true, p5, este, outro, barato: este <= outro };
+  }
+
   /* marca as ofertas superadas: existe outra tão forte quanto, ou mais, que não custa mais */
   function analisarOfertas(lista) {
     const comPreco = lista.filter(x => x.custo != null);
@@ -324,6 +333,6 @@
   }
 
   globalThis.PS = { STATS, LEVEL_TOPO, Q_MIN, Q_MAX, IV_MAX, LEVEL_MAX, REFINO_MAX, REFERENCIAS, especies, acharEspecie, norm, limitar, num,
-    ITENS, itensDoBuild, custoBuild, emGemas, precoItem, precoLevel, precoJusto, posicaoForca, banguela, ivAtaque, indicesAtaque, julgarPreco, conferirTm, liquido, NIVEIS, forca100, faixaForca, corForca, luta, CATEGORIAS, categoria, notaCategoria, regua, topo, card, levelPvp, poderDeLuta, classe, MERCADO, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, destinos, melhorAlvo, sanear, paraLink, deLink,
+    ITENS, itensDoBuild, custoBuild, emGemas, precoItem, precoLevel, precoJusto, posicaoForca, banguela, ivAtaque, indicesAtaque, julgarPreco, conferirTm, contraP5, liquido, NIVEIS, forca100, faixaForca, corForca, luta, CATEGORIAS, categoria, notaCategoria, regua, topo, card, levelPvp, poderDeLuta, classe, MERCADO, analisarOfertas, poder100, statsBase, statsNoLevel, notaJogo, notaSincera, poder, avaliar, levelDeEmpate, opcoes, destinos, melhorAlvo, sanear, paraLink, deLink,
     lerTexto, melhorias, evolucoes };
 })();

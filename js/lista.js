@@ -82,12 +82,6 @@ globalThis.PS_LISTA = (() => {
   }
 
   /* ---------- avaliação de um anúncio: a mesma escada de preço do resto do site, com as regras de quem revende ---------- */
-  /* quanto se paga num P5 da mesma forma com essa Força, no mesmo level: a régua para saber se um shiny forte está barato */
-  function comoP5(f, forca) {
-    const g = t => ({ sp: f.sp, alvo: f.alvo, p: 5, sh: 0, q: PS.Q_MIN + t * (PS.Q_MAX - PS.Q_MIN), iv: Array(6).fill(1 + 31 * t), r: [0, 0, 0, 0, 0, 0], lv: f.lv }); let a = 0, b = 1;
-    if (PS.forca100(g(1)) > forca) for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (PS.forca100(g(m)) < forca) a = m; else b = m; }
-    return PS.precoJusto(g(b)).compra;
-  }
   const VENDA_EM_COINS = 0.85; // a comissão em coins é de 15%
   function avaliar(o, conf = {}, META = null) {
     const { f, lido } = o, cat = PS.categoria(f), especie = PS.especies.get(f.alvo), c = PS.precoJusto(f, conf), coins = f.moeda === 'c', at = PS.indicesAtaque(f.alvo), n = conf.nivelPoder;
@@ -104,7 +98,7 @@ globalThis.PS_LISTA = (() => {
     const sobra = v => (coins ? v * VENDA_EM_COINS : PS.liquido(v)), r = PS.conferirTm(PS.julgarPreco(f.preco, j.compra, j.venda, sobra(j.venda), 100 * cambio, j.teto, sobra(j.compra)), f.preco, c, cambio, sobra); j.nivel = r.nivel; j.lucro = r.lucro; j.lucroG = r.lucro / cambio;
     if (j.banguela && !f.sh) j.nivel = cat === 'N' ? Math.min(j.nivel, 2) : j.nivel >= 5 && r.ganho >= 4 ? j.nivel : Math.min(j.nivel, 2); // difícil de revender: só passa muito barato
     else if (!coins && r.lucro > 0 && ((f.p === 5 && f.preco <= 5) || (f.sh && f.preco <= Math.min(350, c.piso * 0.7)))) j.nivel = 6; // preço que quase nunca aparece
-    if (f.sh && !j.outland && j.forca >= 650) { j.p5 = comoP5(f, j.forca); j.forte = j.gemas <= j.p5 && j.nivel >= 2; } // barato perto de um P5, e também sem passar do que os próprios shiny vendem
+    if (f.sh && !j.outland && j.forca >= 650) { j.contra = PS.contraP5(f, j.gemas, conf, j.forca); j.forte = j.contra.barato && j.nivel >= 2; } // nunca em anúncio Caro
     if (muitoForte && j.nivel >= 2) j.forte = true; // vende bem acima da mediana
     j.rotulo = j.forte && j.nivel < 5 ? (f.sh ? 'Forte e barato' : 'Normal forte') : PS.NIVEIS[j.nivel]; return j;
   }
