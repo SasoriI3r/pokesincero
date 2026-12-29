@@ -23,6 +23,8 @@ Continua precisando de confirmação: apagar dados ou histórico e mudar configu
 
 - `js/lista.js` abre CSV e a lista que o PokeGarimpo manda no link (`#ofertas?garimpo=1!…`), avalia e compara. Não tem tela e tem testes. Mudou o formato do link? A extensão monta o mesmo texto em `comLista`: os dois mudam juntos.
 - `js/ofertas.js` é a tela, e `css/ofertas.css` vale só dentro dela. As listas ficam no localStorage de quem abriu; nada vai ao servidor.
+- Aberta, começa em Todas as listas; pelo botão do PokeGarimpo, na lista dele. O número do menu é o total sem repetir anúncio.
+- O mesmo Pokémon anunciado de novo (seis IVs, qualidade, potência e shiny iguais) deixa os anúncios anteriores apagados e fora das comparações: `repetidos`, no `lista.js`.
 - A avaliação de lá tem que dar o mesmo resultado da extensão (`PG.julgar`).
 
 ## Tarefa diária de preços

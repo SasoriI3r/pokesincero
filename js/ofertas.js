@@ -10,15 +10,15 @@ globalThis.PS_OFERTAS = app => {
 
   /* ---------- estado ---------- */
   const LIMPO = { N: true, P5: true, S: true, meta: true, off: true, melhores: false, banguela: true, outland: false, aval: 0, forca: null, nota: null, iv: null, lvMin: null, lvMax: null, preco: null, moeda: '', horas: 0, tipos: {} };
-  const st = { vista: 'rmt', fonte: 'salvas', ordem: [{ k: 'forca', d: -1 }], nivelPoder: null, ...LIMPO, ...ler('ps:ofertas', {}) }; st.tipos = { ...st.tipos };
+  const st = { vista: 'rmt', ordem: [{ k: 'forca', d: -1 }], nivelPoder: null, ...LIMPO, ...ler('ps:ofertas', {}) }; st.tipos = { ...st.tipos }; st.fonte = 'todas'; // a página sempre abre com tudo
   let busca = '', aberta = null, qtd = 100, META = null, pediuMeta = false, naTela = [];
   const salvarEstado = () => gravar('ps:ofertas', st);
 
   /* ofertas salvas: a chave é a da antiga Box, para não perder o que já foi guardado */
-  const daBox = x => { const f = PS.sanear(x); if (!f) return null; const o = x.oferta || {}; f.oferta = { v: String(o.v || '').slice(0, 60), t: Number(o.t) || 0, id: String(o.id || '').slice(0, 40), exato: o.exato !== false, ivt: Number(o.ivt) || f.iv.reduce((a, b) => a + b) }; return f; };
+  const daBox = x => { const f = PS.sanear(x); if (!f) return null; const o = x.oferta || {}; f.oferta = { v: String(o.v || '').slice(0, 60), t: Number(o.t) || 0, id: String(o.id || '').slice(0, 40), exato: o.exato !== false, ivt: Number(o.ivt) || f.iv.reduce((a, b) => a + b), lido: o.lido?.forca > 0 ? o.lido : undefined }; return f; };
   const guardadas = ler('ps:box', []); let box = (Array.isArray(guardadas) ? guardadas : []).map(daBox).filter(Boolean);
-  const contar = () => { $('boxN').hidden = !box.length; $('boxN').textContent = box.length; };
-  function salvarBox() { if (!gravar('ps:box', box)) toast('O navegador não deixou salvar. Baixe o CSV para não perder.'); fontes.delete('salvas'); contar(); }
+  const contar = () => { const n = itensDa('todas').length; $('boxN').hidden = !n; $('boxN').textContent = int(n); }; // salvas e listas abertas, sem contar duas vezes o mesmo anúncio
+  function salvarBox() { if (!gravar('ps:box', box)) toast('O navegador não deixou salvar. Baixe o CSV para não perder.'); fontes.delete('salvas'); fontes.delete('todas'); contar(); }
   const mesma = f => { const l = PS.paraLink(PS.sanear(f)); return box.findIndex(x => PS.paraLink(x) === l); };
   function guardar(f, oferta) {
     if (mesma(f) >= 0) { toast('Essa oferta já está salva.'); return null; }
@@ -31,31 +31,31 @@ globalThis.PS_OFERTAS = app => {
   function itensDa(id) { // ofertas cruas, lidas uma vez
     let l = fontes.get(id); if (l) return l;
     if (id === 'salvas') l = box.map((f, i) => ({ ...f.oferta, f, box: i }));
-    else if (id === 'todas') { const m = new Map(); for (const x of listas) for (const o of itensDa(x.id)) { const k = L.chave(o), a = m.get(k); if (!a || a.t <= o.t) m.set(k, o); } l = [...m.values()]; }
+    else if (id === 'todas') { const m = new Map(); for (const x of ['salvas', ...listas.map(y => y.id)]) for (const o of itensDa(x)) { const k = L.chave(o), a = m.get(k); if (!a || a.t <= o.t) m.set(k, o); } l = [...m.values()]; }
     else l = L.deTexto(textoDa(id)) || [];
     fontes.set(id, l); return l;
   }
   function porLista(id, nome, itens) {
     const em = Math.max(...itens.map(o => o.t)) || Date.now(), antes = listas.findIndex(x => x.id === id), x = { id, nome, em, n: itens.length };
     if (antes >= 0) listas[antes] = x; else listas.push(x);
-    fontes.set(id, itens); fontes.delete('todas'); avaliadas.clear(); st.fonte = id; busca = ''; aberta = null; qtd = 100; salvarEstado();
+    fontes.set(id, itens); fontes.delete('todas'); avaliadas.clear(); busca = ''; aberta = null; qtd = 100; salvarEstado();
     let coube = true; try { localStorage.setItem('ps:lista:' + id, L.paraTexto(itens)); } catch { coube = false; try { localStorage.removeItem('ps:lista:' + id); } catch { /* bloqueado */ } }
-    gravar('ps:listas', listas.filter(y => y.id !== id || coube)); return coube;
+    gravar('ps:listas', listas.filter(y => y.id !== id || coube)); contar(); return coube;
   }
   function tirarLista(id) {
     const i = listas.findIndex(x => x.id === id), [x] = listas.splice(i, 1), itens = itensDa(id); fontes.delete(id); fontes.delete('todas'); avaliadas.clear();
-    try { localStorage.removeItem('ps:lista:' + id); } catch { /* bloqueado */ } gravar('ps:listas', listas); if (st.fonte === id || (st.fonte === 'todas' && listas.length < 2)) st.fonte = listas[0]?.id || 'salvas'; salvarEstado(); abrir();
-    toast(`${x.nome} saiu da página.`, () => { porLista(id, x.nome, itens); abrir(); });
+    try { localStorage.removeItem('ps:lista:' + id); } catch { /* bloqueado */ } gravar('ps:listas', listas); const onde = st.fonte; if (onde === id) st.fonte = 'todas'; contar(); abrir();
+    toast(`${x.nome} saiu da página.`, () => { porLista(id, x.nome, itens); st.fonte = onde; abrir(); });
   }
   function receber(txt) { // o botão PokeSincero do PokeGarimpo manda a lista no próprio link
     const l = L.deTexto(txt); if (!l || !l.length) { toast('Não consegui ler a lista do PokeGarimpo. Baixe o CSV lá e abra aqui.'); return; }
     st.outland = l.some(o => PS.especies.get(o.f.sp).exclusiva); // os filtros de lá já decidiram se ela entra
-    porLista('garimpo', 'PokeGarimpo', l); toast(`${int(l.length)} ${l.length === 1 ? 'oferta' : 'ofertas'} do PokeGarimpo.`);
+    porLista('garimpo', 'PokeGarimpo', l); st.fonte = 'garimpo'; // quem clicou lá quer ver aquela lista toast(`${int(l.length)} ${l.length === 1 ? 'oferta' : 'ofertas'} do PokeGarimpo.`);
   }
   function abrirTexto(txt, nome) {
     let r = null; try { r = L.lerCsv(txt); } catch { /* não é CSV */ }
     if (r && r.itens.length) {
-      const coube = porLista('csv-' + PS.norm(nome).slice(0, 60), nome.replace(/\.(csv|txt)$/i, ''), r.itens); abrir();
+      const coube = porLista('csv-' + PS.norm(nome).slice(0, 60), nome.replace(/\.(csv|txt)$/i, ''), r.itens); st.fonte = 'todas'; abrir();
       toast(`${int(r.itens.length)} ofertas abertas.` + (r.fora ? ` ${int(r.fora)} ${r.fora === 1 ? 'linha ficou' : 'linhas ficaram'} de fora${r.nomes.length ? ': não conheço ' + r.nomes.slice(0, 3).join(', ') : ''}.` : '') + (coube ? '' : ' A lista é grande demais para o navegador guardar: vale até fechar a página.')); return;
     }
     try { // o arquivo que esta página exportava antes
@@ -65,17 +65,20 @@ globalThis.PS_OFERTAS = app => {
   const abrirArquivo = async arq => { if (arq) abrirTexto(await arq.text(), arq.name); };
 
   /* ---------- avaliação: guardada por lista, refeita só quando algo que muda a conta muda ---------- */
-  const avaliadas = new Map();
+  const avaliadas = new Map(); let rep = null, repDe = null;
+  const repetidos = () => { const l = itensDa('todas'); if (repDe !== l) { repDe = l; rep = L.repetidos(l); avaliadas.clear(); } return rep; }; // olha todas as listas: o anúncio novo pode estar em outra
   function linhasDa(id) {
+    repetidos();
     const c = { ...conf, alvoLv: conf.duelo || 0, nivelPoder: st.nivelPoder }, k = JSON.stringify([conf.build, conf.itens, conf.coins, conf.level, conf.ajuste, conf.duelo, st.nivelPoder, Boolean(META)]), l = itensDa(id), g = avaliadas.get(id);
     if (g && g.k === k && g.l === l) return g.r;
-    const r = l.map((o, i) => ({ o, i, j: L.avaliar(o, c, META) })); avaliadas.set(id, { k, l, r }); return r;
+    const rep = repetidos(), r = l.map((o, i) => { const g = rep.get(L.chave(o)); return { o, i, j: L.avaliar(o, c, META), vezes: g, nova: g && L.chave(g[0]) !== L.chave(o) ? g[0] : null }; }); avaliadas.set(id, { k, l, r }); return r;
   }
 
   /* ---------- colunas ---------- */
   const quando = t => { if (!t) return ''; const m = Math.max(0, Math.round((Date.now() - t) / 6e4)); return m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.floor(m / 60)} h` : `há ${Math.floor(m / 1440)} ${m < 2880 ? 'dia' : 'dias'}`; };
   const aprox = x => (x.o.exato || x.o.lido ? '' : '<i class="ap" title="Aproximado: esta lista só trouxe o IV total">≈</i>');
   const dinheiro = (v, coins) => `<b class="${coins ? 'co' : 'gm'}">${v}</b>`;
+  const pedido = o => (o.f.preco ? grande(o.f.preco) + (o.f.moeda === 'c' ? ' coins' : '') : 'sem preço');
   const etiqueta = j => `<span class="sel n${j.nivel}${j.forte && j.nivel < 5 ? ' forte' : ''}">${j.rotulo}</span>`;
   const DESENHO = [0, 1, 2, 5, 4, 3];
   function hexagono(o, j, grande) { // os seis IVs, na ordem da ficha do jogo; o ataque usado ganha um ponto
@@ -101,7 +104,7 @@ globalThis.PS_OFERTAS = app => {
     pvp: ['Poder PvP', '', x => x.j.pvp, x => `<b>${grande(x.j.pvp)}</b>`, 'pvp tudo'],
     hp: ['HP de combate', '', x => x.j.hp, x => grande(x.j.hp), 'hunt pvp tudo'],
     custo: ['Investimento', 'O anúncio mais os itens ligados em Filtros, em gemas', x => x.j.custo, x => (x.j.custo == null ? '—' : grande(x.j.custo)), 'hunt pvp tudo', true],
-    aval: ['Avaliação', 'Do melhor para o pior preço', x => x.j.nivel + (x.j.forte && x.j.nivel < 5 ? 0.5 + x.j.nivel / 100 : 0), x => etiqueta(x.j) + (x.grupo > 1 ? x.vence ? '<small title="Outro da mesma forma final custa igual ou menos, sem perder em Força, conjunto nem level. Clique na linha para ver">há melhor</small>' : x.j.nivel < 2 ? '' : `<small class="mais" title="São ${int(x.grupo)} da mesma forma final na tela, e nenhum custa igual ou menos sem perder em Força, conjunto ou level">nenhum melhor</small>` : ''), ''],
+    aval: ['Avaliação', 'Do melhor para o pior preço', x => (x.nova ? -1 : x.j.nivel + (x.j.forte && x.j.nivel < 5 ? 0.5 + x.j.nivel / 100 : 0)), x => (x.nova ? `<span class="sel" title="Este mesmo Pokémon foi anunciado de novo depois">Antiga</span><small>última: ${pedido(x.nova)}</small>` : etiqueta(x.j)) + (x.nova ? '' : x.grupo > 1 ? x.vence ? '<small title="Outro da mesma forma final custa igual ou menos, sem perder em Força, conjunto nem level. Clique na linha para ver">há melhor</small>' : x.j.nivel < 2 ? '' : `<small class="mais" title="São ${int(x.grupo)} da mesma forma final na tela, e nenhum custa igual ou menos sem perder em Força, conjunto ou level">nenhum melhor</small>` : ''), ''],
     ivt: ['IV total', '', x => x.o.ivt, x => int(x.o.ivt), 'tudo'],
     q: ['Qualidade', '', x => x.o.f.q, x => f3(x.o.f.q), 'tudo'],
     jogo: ['Nota do jogo', '', x => x.j.jogo, x => (x.j.jogo == null ? '—' : cor(corNota(x.j.jogo), f3(x.j.jogo))), 'tudo'],
@@ -116,6 +119,7 @@ globalThis.PS_OFERTAS = app => {
     const { o: { f, v, t }, j } = x, cat = f.sh ? 'S' : f.p === 5 ? 'P5' : 'N', ge = (a, b) => b == null || (a != null && a >= b);
     if (!st[cat] || !(j.meta ? st.meta : st.off) || (!st.banguela && j.banguela && !j.tanque)) return false;
     if (busca && !busca.every(b => PS.norm(f.sp).includes(b) || PS.norm(f.alvo).includes(b) || v.toLowerCase().includes(b))) return false;
+    if (st.aval && x.nova) return false; // a avaliação de um anúncio antigo não vale mais
     if (st.aval === 'forte' ? !j.forte : st.aval && j.nivel < st.aval) return false;
     const inclui = Object.keys(st.tipos).filter(k => st.tipos[k] === 1); if ((inclui.length && !j.tipos.some(k => inclui.includes(k))) || j.tipos.some(k => st.tipos[k] === -1)) return false;
     if (st.moeda && st.moeda !== f.moeda) return false;
@@ -128,7 +132,7 @@ globalThis.PS_OFERTAS = app => {
       const v = COLUNAS[k]?.[2]; if (!v) continue; const x = v(a), y = v(b); if (x == null || y == null) { if (x == null && y == null) continue; return x == null ? 1 : -1; } // sem valor fica no fim nos dois sentidos
       const c = typeof x === 'string' ? x.localeCompare(y, 'pt-BR') : x - y; if (c) return c * d;
     }
-    return a.i - b.i;
+    return Boolean(a.nova) - Boolean(b.nova) || b.o.t - a.o.t || a.i - b.i; // empatou: o anúncio que vale vem antes dos antigos
   }
   function ordenarPor(k) { // a coluna anterior vira o desempate: clique em Preço e depois em Pokémon para ver cada espécie do mais barato ao mais caro
     const a = st.ordem[0]; st.ordem = [{ k, d: a?.k === k ? -a.d : COLUNAS[k][5] ? 1 : -1 }, ...st.ordem.filter(x => x.k !== k)].slice(0, 3); salvarEstado(); qtd = 100; pintar();
@@ -150,23 +154,22 @@ globalThis.PS_OFERTAS = app => {
     for (const b of $('ofTipos').querySelectorAll('button')) { const v = st.tipos[b.dataset.tipo] || 0; b.dataset.e = v; b.setAttribute('aria-pressed', v === 1); b.setAttribute('aria-label', TIPOS[b.dataset.tipo] + (v === 1 ? ', só ele' : v === -1 ? ', fora' : '')); }
     for (const i of $('ofNumeros').querySelectorAll('[data-num]')) if (i !== document.activeElement) i.value = mostrar(i.dataset.num, st[i.dataset.num]);
     $('ofAval').value = String(st.aval); $('ofMoeda').value = st.moeda; $('ofHoras').value = String(st.horas); const n = ativos(); $('ofMaisN').textContent = n || ''; $('ofMaisN').hidden = !n;
-    const abas = [...listas, ...(listas.length > 1 ? [{ id: 'todas', nome: 'Todas as listas' }] : []), { id: 'salvas', nome: 'Salvas', n: box.length }];
+    const abas = [{ id: 'todas', nome: 'Todas as listas', n: itensDa('todas').length }, ...listas, { id: 'salvas', nome: 'Salvas', n: box.length }];
     $('ofFontes').innerHTML = abas.map(x => `<span class="${x.id === st.fonte ? 'on' : ''}"><button type="button" data-fonte="${esc(x.id)}" aria-pressed="${x.id === st.fonte}" ${x.em ? `title="Vista em ${new Date(x.em).toLocaleString('pt-BR')}"` : ''}>${esc(x.nome)}${x.n != null ? ` <b>${int(x.n)}</b>` : ''}</button>${x.em ? `<button type="button" class="x" data-tirar="${esc(x.id)}" aria-label="Tirar ${esc(x.nome)} da página" title="Tirar da página">✕</button>` : ''}</span>`).join('');
   }
 
   /* ---------- tabela ---------- */
   function abrir() {
     if (!pediuMeta) { pediuMeta = true; fetch('precos.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(t => { if (t?.meta?.pvp && t.meta.hunt) { META = t.meta; if (!$('t-ofertas').hidden) pintar(); } }).catch(() => { /* sem a lista de META: segue sem ela */ }); }
-    if (st.fonte !== 'salvas' && !(st.fonte === 'todas' && listas.length > 1) && !listas.some(x => x.id === st.fonte)) st.fonte = listas[0]?.id || 'salvas';
-    if (st.fonte === 'salvas' && !box.length && listas.length) st.fonte = listas[0].id;
+    if (!['todas', 'salvas'].includes(st.fonte) && !listas.some(x => x.id === st.fonte)) st.fonte = 'todas';
     pintar();
   }
   function pintar() {
     const todas = linhasDa(st.fonte), nada = !box.length && !listas.length; pintarBarra(); $('ofVazio').hidden = !nada; $('ofUso').hidden = nada; $('ofBaixar').hidden = nada; if (nada) return;
     const deFora = !st.outland ? todas.filter(x => x.j.outland && passa(x)).length : 0;
-    let l = L.marcarMelhores(todas.filter(x => (st.outland || !x.j.outland) && passa(x))); if (st.melhores) l = l.filter(x => !x.vence);
+    let l = todas.filter(x => (st.outland || !x.j.outland) && passa(x)); L.marcarMelhores(l.filter(x => !x.nova)); if (st.melhores) l = l.filter(x => !x.nova && !x.vence); const antigas = l.filter(x => x.nova).length;
     naTela = l.sort(comparar); const cs = colunas(), prim = st.ordem.find(o => cs.includes(o.k));
-    $('ofInfo').innerHTML = `<b>${int(l.length)}</b> ${l.length === todas.length ? (l.length === 1 ? 'oferta' : 'ofertas') : 'de ' + int(todas.length)}${deFora ? ` · ${int(deFora)} de Outland ${deFora === 1 ? 'escondida' : 'escondidas'}` : ''}`;
+    $('ofInfo').innerHTML = `<b>${int(l.length)}</b> ${l.length === todas.length ? (l.length === 1 ? 'oferta' : 'ofertas') : 'de ' + int(todas.length)}${deFora ? ` · ${int(deFora)} de Outland ${deFora === 1 ? 'escondida' : 'escondidas'}` : ''}${antigas ? ` · ${int(antigas)} ${antigas === 1 ? 'antiga' : 'antigas'}` : ''}`;
     $('ofLimpar').hidden = !(ativos() || busca || CHAVES.some(c => c && st[c[0]] !== LIMPO[c[0]]));
     $('ofCab').innerHTML = `<tr>${cs.map(k => { const [t, dica, v] = COLUNAS[k], o = st.ordem.find(y => y.k === k); return `<th scope="col" class="c-${k}" ${o && o === prim ? `aria-sort="${o.d < 0 ? 'descending' : 'ascending'}"` : ''}>${v ? `<button type="button" data-k="${k}" title="${esc(dica)}">${t}</button>` : `<span title="${esc(dica)}">${t}</span>`}</th>`; }).join('')}</tr>`;
     if (aberta != null && !l.some(x => idDe(x) === aberta)) aberta = null;
@@ -176,7 +179,7 @@ globalThis.PS_OFERTAS = app => {
   function maisLinhas() {
     const cs = colunas(); $('ofCorpo').insertAdjacentHTML('beforeend', naTela.slice(feitas, qtd).map((x, n) => { const ab = idDe(x) === aberta; return linha(x, feitas + n, cs, ab) + (ab ? detalhe(x, cs) : ''); }).join('')); feitas = Math.min(qtd, naTela.length); $('ofMaisLinhas').hidden = naTela.length <= qtd; ligarDetalhe();
   }
-  const linha = (x, n, cs, ab) => `<tr data-n="${n}" class="${x.j.meta ? 'meta' : ''}${ab ? ' ab' : ''}">${cs.map(k => (k === 'pk' ? `<th scope="row" class="c-pk">${ab ? nomeDe(x).replace('aria-expanded="false"', 'aria-expanded="true"') : nomeDe(x)}</th>` : `<td class="c-${k}">${COLUNAS[k][3](x)}</td>`)).join('')}</tr>`;
+  const linha = (x, n, cs, ab) => `<tr data-n="${n}" class="${x.j.meta ? 'meta' : ''}${x.nova ? ' velha' : ''}${ab ? ' ab' : ''}">${cs.map(k => (k === 'pk' ? `<th scope="row" class="c-pk">${ab ? nomeDe(x).replace('aria-expanded="false"', 'aria-expanded="true"') : nomeDe(x)}</th>` : `<td class="c-${k}">${COLUNAS[k][3](x)}</td>`)).join('')}</tr>`;
   function alternar(n) { const x = naTela[n], id = idDe(x); aberta = aberta === id ? null : id; redesenhar(n); }
   function redesenhar(n) { // troca só as linhas que mudaram, sem perder o lugar da rolagem
     const cs = colunas(); for (const d of $('ofCorpo').querySelectorAll('.det')) d.remove();
@@ -185,7 +188,7 @@ globalThis.PS_OFERTAS = app => {
   }
 
   /* ---------- a oferta aberta: números, gráfico e as outras da mesma forma final ---------- */
-  const parecidas = x => naTela.filter(y => y.o.f.alvo === x.o.f.alvo && y.j.gemas != null);
+  const parecidas = x => naTela.filter(y => y.o.f.alvo === x.o.f.alvo && y.j.gemas != null && (!y.nova || y === x)); // preço de anúncio antigo não entra na comparação
   function detalhe(x, cs) {
     const { o, j } = x, f = o.f, l = parecidas(x), salva = o.box != null ? o.box : mesma(f), un = j.coins ? 'coins' : 'gemas', q = (t, v, s) => `<div><dt>${t}</dt><dd>${v}</dd>${s ? `<small>${s}</small>` : ''}</div>`, [a, b] = PS.faixaForca(f.alvo, j.cat);
     /* os que ganham dele vêm primeiro; o resto, pela Força mais próxima */
@@ -195,7 +198,7 @@ globalThis.PS_OFERTAS = app => {
       <div class="dt-a">${o.exato ? hexagono(o, j, true) : ''}<dl>${q('Força', aprox(x) + int(j.forca), `de ${int(a)} a ${int(b)}${f.alvo !== f.sp ? ' como ' + esc(f.alvo) : ''}`)}${q('Nota sincera', f1(j.nota), PS.CATEGORIAS[j.cat].nome)}${q('Compra', curto(j.compra), 'pague até, em ' + un)}${q('Venda', curto(j.venda), 'dá para pedir')}${q('Lucro', j.lucro == null ? '—' : (j.lucro > 0 ? '+' : '−') + curto(Math.abs(j.lucro)), 'sem a comissão')}${q('HP de combate', grande(j.hp))}${q('Poder PvE', grande(j.pve), 'no nível ' + int(st.nivelPoder || f.lv))}${q('Poder PvP', grande(j.pvp), 'no nível ' + int(st.nivelPoder || f.lv))}${j.custo == null ? '' : q('Investimento', grande(j.custo), j.itens.length ? 'gemas, com ' + j.itens.map(i => (i.qtd > 1 ? i.qtd + '× ' : '') + i.nome).join(', ') : 'gemas')}</dl>
         ${j.p5 ? `<p>Um P5 com essa Força vale uns ${curto(j.p5)} gemas.</p>` : ''}${o.exato ? '' : '<p>Esta lista não trouxe os seis IVs. No Versus, eles entram aproximados: confira na ficha do jogo.</p>'}
         <div class="acoes"><button type="button" class="bt cheio" data-l="A">Usar como A</button><button type="button" class="bt cheio" data-l="B">Usar como B</button>${salva >= 0 ? `<button type="button" class="bt" data-apagar="${salva}">Tirar das salvas</button>` : '<button type="button" class="bt" data-salvar>Salvar</button>'}${o.v ? `<button type="button" class="bt" data-nick="${esc(o.v)}">Copiar vendedor</button>` : ''}${o.box != null ? `<label class="linha">Preço<input class="pr" type="text" inputmode="numeric" data-preco="${o.box}" value="${f.preco == null ? '' : int(f.preco)}" placeholder="${un}"></label>` : ''}</div></div>
-      <div class="dt-b"><h2>Preço dos outros ${esc(f.alvo)}</h2>${l.length < 2 ? '<p>É o único com preço nesta lista. Abra mais anúncios para comparar.</p>' : `<p>${int(l.length)} na tela${meio ? `, com preço do meio em ${curto(meio)} gemas` : ''}. ${x.vence ? 'Há melhor: outro custa igual ou menos, sem perder em Força, conjunto nem level.' : j.gemas == null ? '' : 'Nenhum ganha deste em tudo.'}</p>
+      <div class="dt-b">${x.vezes ? `<h2>Este mesmo Pokémon, ${int(x.vezes.length)} anúncios</h2><p>${x.nova ? 'Você está vendo um antigo. ' : ''}O mais novo vem primeiro.</p><table class="hist"><thead><tr><th scope="col">Visto</th><th scope="col">Vendedor</th><th scope="col">Nível</th><th scope="col">Preço</th></tr></thead><tbody>${x.vezes.slice(0, 8).map((y, i) => `<tr class="${i ? '' : 'ultima'}"><th scope="row">${new Date(y.t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${L.chave(y) === L.chave(o) ? ' · este' : ''}</th><td>${y.v ? `<button type="button" data-nick="${esc(y.v)}" title="Copiar ${esc(y.v)}">${esc(y.v)}</button>` : '—'}</td><td>${int(y.f.lv)}</td><td>${y.f.preco ? dinheiro(grande(y.f.preco), y.f.moeda === 'c') : '—'}</td></tr>`).join('')}</tbody></table>${x.vezes.length > 8 ? `<p>E mais ${int(x.vezes.length - 8)}.</p>` : ''}` : ''}<h2>Preço dos outros ${esc(f.alvo)}</h2>${l.length < 2 ? '<p>É o único com preço nesta lista. Abra mais anúncios para comparar.</p>' : `<p>${int(l.length)} na tela${meio ? `, com preço do meio em ${curto(meio)} gemas` : ''}. ${x.nova ? 'Os anúncios antigos não entram na conta.' : x.vence ? 'Há melhor: outro custa igual ou menos, sem perder em Força, conjunto nem level.' : j.gemas == null ? '' : 'Nenhum ganha deste em tudo.'}</p>
         <div class="gr-of"></div><table><thead><tr><th scope="col">Oferta</th><th scope="col">Força</th><th scope="col">Nota</th><th scope="col">Nível</th><th scope="col">Preço</th><th scope="col"><span class="so-leitor">Diferença de preço</span></th></tr></thead><tbody>${outras.map(y => `<tr><th scope="row"><button type="button" data-ir="${naTela.indexOf(y)}">${y.o.f.sh ? (y.o.f.p === 5 ? 'Shiny P5' : 'Shiny') : 'P' + y.o.f.p}${y.o.f.sp !== f.sp ? ' ' + esc(y.o.f.sp) : ''}</button></th><td>${cor(y.j.cor, int(y.j.forca))}</td><td>${f1(y.j.nota)}</td><td>${int(y.o.f.lv)}</td><td>${dinheiro(grande(y.o.f.preco), y.j.coins)}</td><td>${dif(y)}</td></tr>`).join('')}</tbody></table>`}</div></div></td></tr>`;
   }
   /* preço × Força, em escala logarítmica: anúncio bom fica em cima e à esquerda */
@@ -239,7 +242,7 @@ globalThis.PS_OFERTAS = app => {
     if (b.dataset.nick) return copiar(b.dataset.nick);
     if (b.dataset.ir) return irPara(Number(b.dataset.ir));
     if (b.dataset.l) { app.usar(b.dataset.l, o.f); toast(`${o.f.sp} é a oferta ${b.dataset.l} no Versus.${o.exato ? '' : ' IVs aproximados.'}`, () => { location.hash = '#duelo'; }, 'Ver o Versus'); return; }
-    if (b.dataset.salvar != null) { if (guardar(o.f, { v: o.v, t: o.t, id: o.id, exato: o.exato, ivt: o.ivt })) { pintarBarra(); redesenhar(); } return; }
+    if (b.dataset.salvar != null) { if (guardar(o.f, { v: o.v, t: o.t, id: o.id, exato: o.exato, ivt: o.ivt, lido: o.lido })) { pintarBarra(); redesenhar(); } return; }
     if (b.dataset.apagar) { const antes = [...box], [y] = box.splice(b.dataset.apagar, 1); salvarBox(); if (st.fonte === 'salvas') aberta = null; abrir(); toast(`${y.sp} saiu das salvas.`, () => { box = antes; salvarBox(); abrir(); }); }
   };
   $('ofCorpo').addEventListener('change', ev => { const i = ev.target.dataset.preco; if (i == null) return; box[i].preco = gemas(ev.target.value); salvarBox(); pintar(); });
@@ -268,5 +271,5 @@ globalThis.PS_OFERTAS = app => {
     const w = $('ofRola').clientWidth; if (!w || w === largura) return; largura = w; $('ofRola').style.setProperty('--vis', w + 'px'); const g = $('ofCorpo').querySelector('.gr-of'); if (g) { g.replaceChildren(); ligarDetalhe(); }
   }).observe($('ofRola'));
 
-  contar(); return { abrir, guardar, receber };
+  (globalThis.requestIdleCallback || setTimeout)(contar); return { abrir, guardar, receber };
 };

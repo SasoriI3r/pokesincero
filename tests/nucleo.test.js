@@ -233,3 +233,13 @@ test('a avaliação da lista é a do resto do site, e quem perde em tudo é marc
   L.marcarMelhores(l); assert.equal(l[1].vence, null); assert.equal(l[1].grupo, 2);
   const pior = { o: { ...l[1].o, f: { ...l[1].o.f, preco: 400 } } }; pior.j = L.avaliar(pior.o); L.marcarMelhores([l[1], pior]); assert.equal(pior.vence, l[1]);
 });
+test('o mesmo Pokémon anunciado de novo é reconhecido, mesmo evoluído e com outro dono', () => {
+  const cab = 'data_hora,pokemon,shiny,potencia,qualidade,nivel,iv_hp,iv_atk,iv_def,iv_spatk,iv_spdef,iv_spd,preco,moeda,vendedor,id_anuncio\n';
+  const l = L.lerCsv(cab + ['2026-12-20 10:00:00,Gible,1,1,1.117,40,22,23,10,28,12,6,76000,gemas,ana,1', '2026-12-22 10:00:00,Gabite,1,1,1.117,60,22,23,10,28,12,6,90000,gemas,bia,3', '2026-12-21 10:00:00,Gible,1,1,1.117,40,22,23,10,28,12,6,80000,gemas,ana,2', '2026-12-21 10:00:00,Gible,1,1,1.117,40,22,23,10,28,13,5,80000,gemas,ana,4'].join('\n')).itens, r = L.repetidos(l);
+  assert.deepEqual(r.get('1').map(o => o.id), ['3', '2', '1']); assert.equal(r.get('1'), r.get('3')); assert.equal(r.has('4'), false);
+});
+test('sem os seis IVs, só junta com a mesma Força ou o mesmo vendedor', () => {
+  const o = (id, t, v, forca) => ({ f: PS.sanear({ sp: 'Gible', p: 1, sh: 1, q: 1.117, iv: Array(6).fill(17), lv: 40, preco: 10 }), v, t, id, exato: false, ivt: 101, ...(forca ? { lido: { forca } } : {}) });
+  assert.equal(L.repetidos([o('1', 1, 'ana'), o('2', 2, 'bia')]).size, 0); assert.equal(L.repetidos([o('1', 1, 'ana'), o('2', 2, 'ana')]).get('1')[0].id, '2');
+  assert.equal(L.repetidos([o('1', 1, 'ana', 500), o('2', 2, 'bia', 500)]).size, 2); assert.equal(L.repetidos([o('1', 1, 'ana', 500), o('2', 2, 'bia', 510)]).size, 0);
+});

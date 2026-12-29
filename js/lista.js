@@ -48,7 +48,7 @@ globalThis.PS_LISTA = (() => {
     }
     return { itens: [...itens.values()], fora, nomes: [...nomes] };
   }
-  const chave = o => o.id || [PS.paraLink({ ...o.f, preco: null }), o.v].join('~');
+  const chave = o => o.id || [PS.paraLink({ ...o.f, iv: o.f.iv.map(Math.round), preco: null }), o.v].join('~');
 
   /* o CSV que o site baixa volta inteiro: tem os seis IVs, o refino e o número do anúncio */
   const CAB = ['visto', 'pokemon', 'forma_final', 'shiny', 'potencia', 'qualidade', 'nivel', 'iv_total', ...COLUNAS_IV, 'preco', 'moeda', 'vendedor', 'avaliacao', 'compra', 'venda', 'lucro', 'nota_sincera', 'forca', 'poder_pve', 'poder_pvp', 'hp_combate', 'investimento_total', 'meta', 'id_anuncio', 'refino_hp', 'refino_atk', 'refino_def', 'refino_spatk', 'refino_spdef', 'refino_spd', 'aoe', 'zmove'];
@@ -119,5 +119,19 @@ globalThis.PS_LISTA = (() => {
     }
     return l;
   }
-  return { lerCsv, paraCsv, paraTexto, deTexto, avaliar, marcarMelhores, chave, usoNoMeta };
+  /* ---------- o mesmo Pokémon anunciado de novo ----------
+     Os seis IVs, a qualidade, a potência e o shiny não mudam: iguais, é o mesmo Pokémon, ainda que tenha evoluído, upado ou trocado de dono.
+     Sem os seis IVs, exige linha evolutiva, IV total e também a mesma Força ou o mesmo vendedor. Na dúvida, não junta.
+     Devolve chave do anúncio -> todos os anúncios dele, do mais novo ao mais antigo. Quem não se repete não entra */
+  function repetidos(itens) {
+    const jeito = ({ f, ivt }) => [f.sh, f.p, f.q.toFixed(3), ivt].join('|'), linha = o => PS.destinos(o.f.sp).slice().sort()[0], grupos = new Map(), parciais = [];
+    const forca = o => (o.lido ? o.lido.forca : o.exato ? PS.forca100(o.f) : null);
+    for (const o of itens) { if (!o.t) continue; if (!o.exato) { parciais.push(o); continue; } const k = jeito(o), l = grupos.get(k) || grupos.set(k, []).get(k), g = l.find(x => x[0].f.iv.every((v, i) => v === o.f.iv[i])); if (g) g.push(o); else l.push([o]); }
+    const mesmo = (a, b) => linha(a) === linha(b) && ((a.v && a.v === b.v) || (a.f.alvo === b.f.alvo && forca(a) != null && forca(a) === forca(b)));
+    for (const o of parciais) { const k = jeito(o), l = grupos.get(k) || grupos.set(k, []).get(k), g = l.filter(x => x.some(y => mesmo(o, y))); if (g.length === 1) g[0].push(o); else l.push([o]); }
+    const r = new Map();
+    for (const l of grupos.values()) for (const g of l) if (g.length > 1) { g.sort((a, b) => b.t - a.t || (Number(b.id) || 0) - (Number(a.id) || 0)); for (const o of g) r.set(chave(o), g); }
+    return r;
+  }
+  return { repetidos, lerCsv, paraCsv, paraTexto, deTexto, avaliar, marcarMelhores, chave, usoNoMeta };
 })();
