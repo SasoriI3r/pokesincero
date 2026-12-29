@@ -13,6 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/ofertas.css">
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -90,21 +91,28 @@
 
 <!-- OFERTAS -->
 <section class="tela" id="t-ofertas" aria-labelledby="h-box" hidden>
-  <div class="cab"><h1 id="h-box">Ofertas do mercado</h1><div class="acoes"><button type="button" class="bt" id="exportar">Exportar</button><button type="button" class="bt" id="importar">Importar</button><input type="file" id="arqBox" accept="application/json,.json" hidden></div></div>
-  <form class="painel nova" id="novaOferta" autocomplete="off">
+  <div class="cab"><h1 id="h-box">Ofertas do mercado</h1><div class="acoes"><button type="button" class="bt cheio" id="ofAbrir">Abrir CSV</button><button type="button" class="bt" id="ofColar" aria-expanded="false" aria-controls="novaOferta">Colar ficha</button><button type="button" class="bt" id="ofBaixar">Baixar CSV</button><input type="file" id="ofArq" accept=".csv,.json,.txt,text/csv,application/json" hidden></div></div>
+  <form class="painel nova" id="novaOferta" autocomplete="off" hidden>
     <label class="n-t">Ficha do anúncio<textarea name="texto" rows="2" required placeholder="Cole aqui o “Copiar p/ ChatGPT”"></textarea></label>
     <label>Preço<span class="pm"><input type="text" name="preco" inputmode="numeric" placeholder="5.000"><select name="moeda" aria-label="Moeda"><option value="g">gemas</option><option value="c">coins</option></select></span></label>
-    <button class="bt cheio">Adicionar oferta</button>
+    <button class="bt cheio">Salvar oferta</button>
     <p class="msg ruim" id="avisoOferta" role="alert"></p>
   </form>
-  <div class="vazio painel" id="semOfertas"><h2>Nenhuma oferta na lista</h2><p>Cole a ficha e o preço de cada anúncio que você está de olho. O site aponta o melhor preço, o mais forte e os que dá para descartar.</p></div>
-  <div class="build painel" role="group" aria-label="Investimento no build"></div>
-  <div class="filtros painel" id="ajustes">
-    <label>Seu orçamento<input type="text" id="orc" inputmode="numeric" placeholder="Sem limite"></label>
-    <label>Ordenar por<select id="ordBox"><option value="mil">Melhor preço</option><option value="nota">Nota sincera</option><option value="forca">Força</option><option value="custo">Menor preço</option></select></label>
+  <div class="vazio painel" id="ofVazio"><h2>Traga os achados do PokeGarimpo</h2><p>No PokeGarimpo, clique em PokeSincero, ao lado de Baixar CSV: a lista abre aqui em tela cheia, com colunas para ordenar e filtros. Também dá para arrastar um CSV para esta página ou colar a ficha de um anúncio.</p><div class="acoes"><button type="button" class="bt cheio" id="ofAbrir2">Abrir CSV</button><button type="button" class="bt" id="ofColar2">Colar ficha</button></div></div>
+  <div class="of" id="ofUso" hidden>
+    <div class="fontes" id="ofFontes" role="group" aria-label="Listas abertas"></div>
+    <div class="of-barra">
+      <input type="search" id="ofBusca" placeholder="Pokémon ou vendedor" aria-label="Buscar Pokémon ou vendedor" autocomplete="off" spellcheck="false">
+      <div class="seg" id="ofVistas" role="group" aria-label="Colunas para"></div>
+      <button type="button" class="bt" id="ofMais" aria-expanded="false" aria-controls="ofPainel">Filtros <b id="ofMaisN" class="cont" hidden></b></button>
+      <p id="ofInfo" role="status"></p>
+      <button type="button" class="tx" id="ofLimpar" hidden>Limpar filtros</button>
+      <div class="chs" id="ofChaves" role="group" aria-label="Mostrar"></div>
+    </div>
+    <div class="of-painel" id="ofPainel" hidden><div class="of-num" id="ofNumeros"></div><div class="chs" id="ofTipos" role="group" aria-label="Tipos"></div><div class="build painel" role="group" aria-label="Investimento no build"></div></div>
+    <div class="of-rola" id="ofRola" tabindex="0" role="region" aria-label="Tabela de ofertas"><table class="of-tab"><thead id="ofCab"></thead><tbody id="ofCorpo"></tbody></table><button type="button" class="bt mais" id="ofMaisLinhas" hidden>Mostrar mais</button></div>
+    <p class="nota">Clique no título de uma coluna para ordenar; a coluna anterior desempata. Clique em uma oferta para ver os números e comparar o preço com os outros da mesma forma. As listas ficam só neste navegador.</p>
   </div>
-  <div id="painelOfertas"><div class="picks" id="picks"></div><div class="painel grafico" id="grafico"></div><div class="rola"><table class="tab rank" id="box"></table></div></div>
-  <p class="nota">As ofertas ficam salvas só neste navegador.</p>
 </section>
 
 <!-- FORMULAS -->
@@ -135,6 +143,8 @@
 <script src="js/dados.js"></script>
 <script src="js/mercado.js"></script>
 <script src="js/nucleo.js"></script>
+<script src="js/lista.js"></script>
+<script src="js/ofertas.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -197,3 +197,39 @@ test('precos.json, que a extensão baixa, é a mesma tabela do site', () => {
   assert.deepEqual(t.mercado, JSON.parse(JSON.stringify(globalThis.PS_MERCADO)), 'rode: node ferramentas/precos.js'); assert.deepEqual(t.itens, JSON.parse(JSON.stringify(globalThis.PS_ITENS)));
   assert.ok(t.v === 1 && t.rev > 2026122700); for (const l of [t.meta.pvp, t.meta.hunt]) for (const n of Object.keys(l)) assert.ok(PS.especies.has(n), n);
 });
+
+/* ---------- ofertas: abrir listas, avaliar e comparar ---------- */
+require('../js/lista.js');
+const L = globalThis.PS_LISTA;
+const CSV = `\ufeffdata_hora,pokemon,alvo,shiny,potencia,qualidade,nivel,iv_total,nota,iv_hp,iv_atk,iv_def,iv_spatk,iv_spdef,iv_spd,preco,moeda,vendedor,id_anuncio
+2026-12-18 16:02:36,Charizard,Mega Charizard Y,1,1,1.120,80,114,5.840,31,2,23,8,29,21,1650,gemas,"a, ""b""~!%",77
+2026-12-18 16:02:36,Charmander,Mega Charizard Y,0,5,1.5,100,116,5,22,9,25,30,18,12,20,gemas,ana,78
+2026-12-19 16:02:36,Charmander,Mega Charizard Y,0,5,1.5,100,116,5,22,9,25,30,18,12,30,gemas,ana,78
+2026-12-18 16:02:36,Charmander,Mega Charizard Y,0,5,1.4,100,112,5,22,9,25,26,18,12,90000000,coins,bia,79
+2026-12-18 16:02:36,Digimon,Digimon,0,5,1.4,100,112,5,22,9,25,26,18,12,900,gemas,bia,80`;
+test('o CSV dos candidatos abre com os seis IVs, sem repetir anúncio e avisando o que ficou de fora', () => {
+  const r = L.lerCsv(CSV);
+  assert.equal(r.itens.length, 3); assert.equal(r.fora, 1); assert.deepEqual(r.nomes, ['Digimon']);
+  assert.equal(r.itens[0].v, 'a, "b"~!%'); assert.deepEqual(r.itens[0].f.iv, [31, 2, 23, 8, 29, 21]); assert.equal(r.itens[1].f.preco, 30);
+  assert.equal(L.lerCsv('nome;idade\nana;3'), null);
+});
+test('a lista vai e volta inteira pelo link do PokeGarimpo e pelo CSV baixado', () => {
+  const l = L.lerCsv(CSV).itens, volta = L.deTexto(L.paraTexto(l)), jeito = x => [x.f, x.v, x.t, x.id, x.exato, x.ivt];
+  assert.deepEqual(volta.map(jeito), l.map(jeito));
+  const csv = L.lerCsv(L.paraCsv(l.map(o => ({ o, j: L.avaliar(o) })))).itens;
+  assert.deepEqual(csv.map(jeito), l.map(jeito));
+  assert.equal(L.deTexto('9!x'), null); assert.deepEqual(L.deTexto('1!lixo~~'), []);
+});
+test('CSV do PokeGarimpo sem os seis IVs usa os números que já vieram e descobre o IV do ataque pela Força', () => {
+  const l = L.lerCsv(`visto,pokemon,forma_final,shiny,potencia,qualidade,nivel,iv_total,preco,moeda,vendedor,avaliacao,compra,venda,lucro,nota_sincera,forca,poder_pve,poder_pvp,hp_combate
+2026-12-29 02:09:25,Gallade,Mega Gallade,0,4,1.717,122,76,181893831,coins,x,Normal forte,99447042,213996053,2814,7.5,430,479,479,3360`).itens, j = L.avaliar(l[0]);
+  assert.equal(j.forca, 430); assert.equal(j.rotulo, 'Normal forte'); assert.equal(j.compra, 99447042);
+  assert.ok(Math.abs(PS.forca100(l[0].f) - 430) <= 2); assert.ok(Math.abs(l[0].f.iv.reduce((a, b) => a + b) - 76) < 1e-6);
+  assert.deepEqual(L.deTexto(L.paraTexto(l))[0].lido, l[0].lido);
+});
+test('a avaliação da lista é a do resto do site, e quem perde em tudo é marcado', () => {
+  const l = L.lerCsv(CSV).itens.map(o => ({ o, j: L.avaliar(o) })), c = PS.precoJusto(l[1].o.f);
+  assert.equal(l[1].j.compra, c.compra); assert.equal(l[1].j.rotulo, 'Imperdível'); assert.equal(l[0].j.banguela, true);
+  L.marcarMelhores(l); assert.equal(l[1].vence, null); assert.equal(l[1].grupo, 2);
+  const pior = { o: { ...l[1].o, f: { ...l[1].o.f, preco: 400 } } }; pior.j = L.avaliar(pior.o); L.marcarMelhores([l[1], pior]); assert.equal(pior.vence, l[1]);
+});

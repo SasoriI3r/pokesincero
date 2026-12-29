@@ -214,19 +214,10 @@ label.shiny input:checked+span{background:var(--texto);border-color:var(--texto)
 .mais{justify-self:center}
 
 /* ofertas */
-#painelOfertas{display:grid;gap:16px}#painelOfertas>*{min-width:0}
 .nova{display:grid;grid-template-columns:minmax(0,1fr) 180px auto;gap:12px;align-items:end}.nova textarea{height:62px}.nova .bt,.nova input{min-height:44px}.nova .msg{grid-column:1/-1;margin:0}
 .filtros .nota{flex:1 1 100%;font-size:14px;max-width:none}.campo>span{display:block;margin-bottom:4px;color:var(--fraco);font-size:14px}
-.picks{display:flex;flex-wrap:wrap;gap:16px}
-.pick{flex:1 1 320px;display:grid;grid-template-columns:84px 1fr;gap:4px 16px;align-items:center;padding:14px 18px;border-radius:10px;background:var(--texto);color:#12151b}
-.pick>p{grid-column:1/-1;font-weight:600}.pick>span{grid-column:1/-1}.pick h3{margin:0;font:800 italic 28px/1 var(--titulo)}.pick b{display:block;margin-top:4px;font:700 21px/1.1 var(--titulo)}.pick div span{color:#3d4454}
-.legenda{display:flex;gap:18px;font-size:14px;color:var(--fraco)}.legenda span::before{content:"";display:inline-block;width:11px;height:11px;margin-right:7px;border-radius:50%;background:var(--bom)}.legenda .ruim::before{background:#7f8798}
-.plot{position:relative;margin-top:8px}.plot svg{display:block;max-width:100%;touch-action:pan-y}.plot text{fill:var(--fraco);font:400 13px var(--corpo)}.plot .rot{fill:var(--texto);font:700 16px var(--titulo)}
-.plot .gr{stroke:var(--linha)}.plot .orc{stroke:var(--fraco);stroke-width:1.5;stroke-dasharray:6 4}.plot .front{fill:none;stroke:var(--bom);stroke-width:2;stroke-linejoin:round}
-.plot circle{stroke:var(--painel);stroke-width:2}.plot circle.bom{fill:var(--bom)}.plot circle.ruim{fill:#7f8798}
 .dica{position:absolute;pointer-events:none;padding:8px 12px;border-radius:7px;background:var(--texto);color:#12151b;font-size:14px;white-space:nowrap}.dica b{display:block}
 .pr{width:112px!important;min-height:36px!important;text-align:right}
-.tab .quebra{white-space:normal;min-width:170px}.sit.bom{color:var(--bom);font-weight:600}.sit{color:var(--fraco)}.superada .esp,.superada .forte{opacity:.6}
 .esp small{font-size:14px;color:var(--fraco);font-weight:400}
 .vazio{display:grid;gap:10px;justify-items:start;padding:32px}.vazio p{color:var(--fraco);max-width:52ch}
 
