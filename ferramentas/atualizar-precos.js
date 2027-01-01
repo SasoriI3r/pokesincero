@@ -15,9 +15,12 @@ function venda(sp, x) {
   const f = { sp, alvo: sp, p, sh: 0, iv: Array(6).fill(PS.limitar(iv / 6, 1, 32)), r: ZERO, lv }; let a = PS.Q_MIN, b = PS.Q_MAX;
   for (let k = 0; k < 16; k++) { const q = (a + b) / 2; if (PS.notaJogo(sp, PS.statsBase(sp, { ...f, q })) < nota) a = q; else b = q; }
   f.q = (a + b) / 2; f.alvo = PS.melhorAlvo(f); const j = PS.precoJusto(f), o = moeda === 'o' ? 1 : 0;
-  return { cat: p === 5 ? 'P5' : 'N', forca: j.forca, c: (lv / 1000) ** 3, lv, o, min, unit: unit / j.fator, venda: j.venda / j.fator, y: 0 }; // sem o reforço do Normal forte, que é fixo: a curva é ajustada por baixo dele
+  const cat = p === 5 ? 'P5' : 'N', G = M.vendas[cat].lv;
+  return { cat, forca: j.forca, g: G ? G[0] * (lv / 1000) ** G[1] : 0, lim: G?.[2] ?? Infinity, c: (lv / 1000) ** 3, lv, o, min, unit: unit / j.fator, venda: j.venda / j.fator, y: 0 }; // sem o reforço do Normal forte, que é fixo: a curva é ajustada por baixo dele
 }
-const REF = 6e6, prever = (t, v, dia) => Math.log(Math.exp(t[0]) + Math.exp(t[1]) * v.forca ** Math.exp(t[5]) + Math.exp(t[2]) * v.c) + t[3] * dia + t[4] * v.o;
+/* o level multiplica o que o Pokémon já vale (lv, medido pela skill analisar-vendas) e soma a parte fixa da XP */
+const comGanho = (b, g, lim) => b + g * Math.min(b, lim);
+const REF = 6e6, prever = (t, v, dia) => Math.log(comGanho(Math.exp(t[0]) + Math.exp(t[1]) * v.forca ** Math.exp(t[5]), v.g, v.lim) + Math.exp(t[2]) * v.c) + t[3] * dia + t[4] * v.o;
 function minimizar(f, x0, passos = 1100) { // Nelder-Mead
   let s = [x0, ...x0.map((v, i) => x0.map((w, k) => (k === i ? w + (Math.abs(w) > 0.3 ? 0.12 * Math.abs(w) : 0.06) : w)))].map(x => [f(x), x]); const n = x0.length;
   for (let it = 0; it < passos; it++) {
@@ -53,7 +56,7 @@ async function precos() {
     linhas.push(`${cat}: ${bons.length} vendas, erro típico ${eN.toFixed(2)} vez (tabela atual ${eA.toFixed(2)})`); if (!(eN <= eA * 1.08)) throw new Recusa(linhas.at(-1) + ': a nova erra mais');
     const c = cortar(amostra(bons, max)), tv = ajustar(c, 0.5, t, fim), tc = ajustar(c, 0.3, paraT(A.compra, A), fim);
     Object.assign(novo[cat], { compra: deT(tc), venda: deT(tv), cambio: +(6 * Math.exp(tv[4])).toFixed(1) });
-    const conta = (W, k, F, lv) => { const [a, b, ex, L] = W[k]; return a + b * (F <= W.joelho ? F ** ex : W.joelho ** ex * (F / W.joelho) ** W.depois) + L * (lv / 1000) ** 3; };
+    const conta = (W, k, F, lv) => { const [a, b, ex, L] = W[k]; return comGanho(a + b * (F <= W.joelho ? F ** ex : W.joelho ** ex * (F / W.joelho) ** W.depois), W.lv ? W.lv[0] * (lv / 1000) ** W.lv[1] : 0, W.lv?.[2] ?? Infinity) + L * (lv / 1000) ** 3; };
     for (const F of cat === 'N' ? [20, 60, 120] : [40, 200, 600, 1500]) for (const lv of [1, 1000, 3000]) {
       const x = conta(novo[cat], 'venda', F, lv), y = conta(A, 'venda', F, lv), z = conta(novo[cat], 'compra', F, lv); if (!(z > 0 && z < x)) throw new Recusa(`${cat}: Compra não ficou abaixo da Venda`);
       if (x / y > 1.6 || x / y < 0.6) throw new Recusa(`${cat}: salto estranho, de ${y.toFixed(0)} para ${x.toFixed(0)} gemas (força ${F}, Nv ${lv})`);

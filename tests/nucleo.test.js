@@ -132,15 +132,15 @@ test('build: cada item entra só quando falta, e os liga/desliga são independen
   assert.equal(n({ ...c, sp: 'Charizard', sh: 1, aoe: 1, zm: 1 }), 'megaShiny1'); assert.equal(n({ ...FICHA, aoe: 1, zm: 1 }), '');
   const t = (f, k) => PS.itensDoBuild(f, k).reduce((x, y) => x + (y.conta ? y.total : 0), 0);
   assert.equal(t(c, SEM), 0); { const I = PS.ITENS.itens; assert.equal(t(c, FULL), I.mega.preco + I.aoe.preco + I.zm.preco); } assert.equal(t(c, { build: { mega: 1 }, itens: { mega: 900 } }), 900);
-  assert.equal(t({ ...c, lv: 1000 }, { build: { lv: 1 }, alvoLv: 2000 }), 175); assert.equal(t({ ...c, lv: 3000 }, { build: { lv: 1 }, alvoLv: 2000 }), 0);
+  assert.equal(t({ ...c, lv: 1000 }, { build: { lv: 1 }, alvoLv: 2000 }), 112); assert.equal(t({ ...c, lv: 3000 }, { build: { lv: 1 }, alvoLv: 2000 }), 0);
 });
 test('lê AoE e Z-Move do texto do jogo', () => {
   const o = PS.lerTexto(texto('1.7', '100', '7') + '\n\n- Z-Move: Z-Move FIRE (o TM elemental de FIRE)\n- TM AoE: sim — na hunt'), n = PS.lerTexto(texto('1.7', '100', '7') + '\n\n- Z-Move: nenhum (sem TM elemental)\n- TM AoE: não');
   assert.deepEqual([o.aoe, o.zm, n.aoe, n.zm], [1, 1, 0, 0]);
 });
-test('level: 25 gemas no Nv 1.000 e sempre na proporção da XP total do jogo', () => {
+test('level: 16 gemas no Nv 1.000 e sempre na proporção da XP total do jogo', () => {
   const xp = L => Math.round((50 / 3) * (L ** 3 - 6 * L ** 2 + 17 * L - 12)); // fórmula do próprio jogo
-  assert.equal(PS.precoLevel(1000), 25); assert.equal(PS.precoLevel(2000), 200);
+  assert.equal(PS.precoLevel(1000), 16); assert.equal(PS.precoLevel(2000), 128);
   for (const L of [1000, 2000, 5000, 9000]) assert.ok(Math.abs(PS.precoLevel(L) / PS.precoLevel(3000) / (xp(L) / xp(3000)) - 1) < 0.01, L);
 });
 test('preço justo: compra < venda < pedido, sobe com level e força, e só muda com o que já está no Pokémon', () => {
@@ -150,6 +150,11 @@ test('preço justo: compra < venda < pedido, sobe com level e força, e só muda
     assert.deepEqual(PS.precoJusto({ ...f, extra: 999, preco: 7 }), j);
   }
   assert.deepEqual([[2, 0], [5, 0], [3, 1], [5, 1]].map(([p, sh]) => PS.precoJusto({ ...FICHA, p, sh }).conhecida), [true, true, true, false]);
+});
+test('o level rende menos num Pokémon fraco do que num forte', () => {
+  const j = (iv, q, lv, ex) => PS.precoJusto({ sp: 'Staraptor', alvo: 'Mega Staraptor', p: 5, sh: 0, q, iv: Array(6).fill(iv), r: Array(6).fill(0), lv, ...ex });
+  for (const ex of [{}, { sh: 1, p: 1 }, { p: 1 }]) { const a = j(12, 1, 5500, ex).level, b = j(28, 1.5, 5500, ex).level; assert.ok(a > 0 && b > a, [a, b].join()); assert.ok(j(12, 1, 1, ex).level < 0.02 * j(12, 1, 1, ex).venda); }
+  const x = PS.precoJusto({ sp: 'Staraptor', alvo: 'Mega Staraptor', p: 5, sh: 0, q: 1.062, iv: [30, 16, 13, 28, 8, 24], r: Array(6).fill(0), lv: 5581 }); assert.ok(x.venda > 1500 && x.venda < 3200, x.venda); // as vendas parecidas fecharam de 1.200 a 2.900
 });
 test('julgamento do preço: Imperdível, Compre, Vale conferir, Justo e Caro', () => {
   const n = p => PS.julgarPreco(p, 1000, 1500).rotulo; assert.deepEqual([100, 400, 790, 1000, 1500, 1501].map(n), ['Imperdível', 'Compre', 'Vale conferir', 'Justo', 'Justo', 'Caro']); // 1.000 de Compra deixam 885 líquidos: acima de 90% disso não há folga
@@ -250,8 +255,8 @@ test('P5: Justo vai até onde 3 em cada 4 vendas fecharam, e o topo tem menos fo
 });
 test('quem já é Mega vale a pedra a mais, e a comparação com um P5 não conta a pedra de graça', () => {
   const b = { alvo: 'Mega Charizard Y', p: 5, sh: 0, q: 1.4, iv: Array(6).fill(20), r: Array(6).fill(0), lv: 1500 }, a = PS.precoJusto({ ...b, sp: 'Charizard' }), m = PS.precoJusto({ ...b, sp: 'Mega Charizard Y' });
-  assert.equal(Math.round(m.venda - a.venda), 900); assert.equal(Math.round(m.compra - a.compra), 650); assert.ok(m.teto - a.teto > 900);
-  const n = PS.precoJusto({ ...b, p: 3, sp: 'Mega Charizard Y' }), n0 = PS.precoJusto({ ...b, p: 3, sp: 'Charizard' }); assert.equal(Math.round(n.teto - n0.teto), 900);
+  const [pc, pv, pt] = PS.MERCADO.pedra.comum; assert.equal(Math.round(m.venda - a.venda), pv); assert.equal(Math.round(m.compra - a.compra), pc); assert.equal(Math.round(m.teto - a.teto), pt);
+  const n = PS.precoJusto({ ...b, p: 3, sp: 'Mega Charizard Y' }), n0 = PS.precoJusto({ ...b, p: 3, sp: 'Charizard' }); assert.equal(Math.round(n.teto - n0.teto), pv);
 });
 test('Shiny segue as vendas reais: os tops valem mais que na conta antiga, e Compra, Venda e Justo não se cruzam', () => {
   const V = PS.MERCADO.vendas.S, j = (iv, q, ex = {}) => PS.precoJusto({ sp: 'Charmander', alvo: 'Mega Charizard Y', p: 1, sh: 1, q, iv: Array(6).fill(iv), r: Array(6).fill(0), lv: 20, ...ex });
@@ -277,7 +282,7 @@ test('AoE e Z-Move já aplicados entram no preço, mais em quem é bom, e não v
 });
 test('comprar e vender: do achado ao máximo que pagam, sem contar AoE nem Z-Move', () => {
   const g = { sp: 'Garchomp', alvo: 'Mega Garchomp', p: 2, q: 1.8, sh: 0, lv: 1085, iv: [11, 26, 32, 10, 20, 28], r: Array(6).fill(0) }, j = PS.precoJusto(g); // vendas de parecidos em 28/12/2026: 15, 30, 49 e 86 gemas (1 em 8, 3 em 10, metade e 3 em 4)
-  assert.ok(j.comprar[0] > 12 && j.comprar[0] < 27, j.comprar[0]); assert.ok(j.comprar[1] > 25 && j.comprar[1] < 40); assert.ok(j.venda > 40 && j.venda < 65); assert.ok(j.vender[1] > 80 && j.vender[1] < 125, j.vender[1]);
+  assert.ok(j.comprar[0] > 12 && j.comprar[0] < 30, j.comprar[0]); assert.ok(j.comprar[1] > 25 && j.comprar[1] < 45); assert.ok(j.venda > 40 && j.venda < 65); assert.ok(j.vender[1] > 80 && j.vender[1] < 125, j.vender[1]);
   assert.deepEqual(PS.precoJusto({ ...g, zm: 1, aoe: 1 }).vender, j.vender); assert.equal(j.comprar[1], j.vender[0]);
   for (const p of [1, 5]) for (const sh of [0, 1]) for (const q of [0.8, 1.3, 1.8]) for (const lv of [1, 1000, 5000]) { const c = PS.precoJusto({ ...g, p, sh, q, lv }); assert.ok(c.comprar[0] < c.comprar[1] && c.vender[0] < c.vender[1] && c.vender[1] >= c.venda - 1e-6, [p, sh, q, lv].join()); }
 });

@@ -19,10 +19,11 @@ node .claude/skills/analisar-vendas/scripts/analisar.js VENDAS.csv --ivs CANDIDA
 
 ## 2. Ler o relatório
 
-- **Contas ligadas:** nome parecido, vai e volta e pares repetidos já saem da conta. Muitas pagam várias vezes o normal, porque servem para passar gemas. É indício, não prova: diga "provável".
+- **Contas ligadas:** nome parecido, vai e volta, pares repetidos, trocas entre grupos de contas da mesma pessoa (até 4 contas) e o mesmo Pokémon voltando para quem o vendeu já saem da conta. Preço absurdo perto das vendas parecidas também sai. Muitas pagam várias vezes o normal, porque servem para passar gemas. É indício, não prova: diga "provável".
 - **Pago ÷ Venda** perto de 1,00 quer dizer que a Venda está certa. Olhe linha a linha: a média pode esconder erro nos tops, que são os que o dono procura.
 - **Acima da Venda** perto de 50% é o normal, porque Venda é a mediana. Isso não quer dizer que a metade pagou caro.
 - **Conferência:** a conta nova é medida em vendas que ficaram fora dela. Se quase não melhora, os preços de hoje estão bons, e o certo é manter.
+- **Level alto:** olhe a linha "Nv 3.000 ou mais, Força da metade de baixo". O level multiplica o que o Pokémon já vale (`lv` em `js/mercado.js`), então pesa menos num fraco. Acima do Nv 5.000 há poucas vendas: diga isso.
 - **Anúncio pede × vendeu:** mostra o que encalha. Anúncio pedindo 10 vezes o valor e vendendo é sinal de transferência entre contas.
 - Se o dono tiver uma teoria (preço exponencial, tops valem mais), teste com os números e responda com franqueza, também quando ela não se confirma.
 

@@ -30,7 +30,8 @@
   conf.build = { evo: true, mega: true, aoe: true, zm: true, lv: true, ...(conf.build || {}) };
   { const t = conf.itens || {}; conf.itens = {}; for (const k in PS.ITENS.itens) if (Number.isFinite(t[k])) conf.itens[k] = PS.limitar(t[k], 0, 1e9); }
   conf.coins = PS.num(conf.coins, 1, 1e12, PS.ITENS.coinsPorGema);
-  if (conf.precos !== 2) { conf.precos = 2; delete conf.level; delete conf.ajuste; } // preços refeitos com vendas reais: larga os valores antigos guardados
+  if (conf.precos === 2 && conf.level === 25) { conf.precos = 3; delete conf.level; } // 25 era a referência antiga do level, que pesava demais
+  if (!(conf.precos >= 2)) { conf.precos = 3; delete conf.level; delete conf.ajuste; } // preços refeitos com vendas reais: larga os valores antigos guardados
   conf.level = PS.num(conf.level, 0, 1e6, PS.ITENS.level); conf.duelo = conf.duelo ? Math.round(PS.num(conf.duelo, 1, LEVEL_MAX, 1)) : null; delete conf.alvo;
   { const a = conf.ajuste || {}; conf.ajuste = { compra: PS.num(a.compra, 0.2, 4, 1), venda: PS.num(a.venda, 0.2, 4, 1), piso: a.piso ? PS.num(a.piso, 20, 1e5, 0) : 0 }; } // correções medidas pelo PokeGarimpo nas vendas reais
   for (const k of ['compra', 'venda', 'f_compra', 'f_venda']) delete conf[k];
