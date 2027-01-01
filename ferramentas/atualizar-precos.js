@@ -1,6 +1,6 @@
 /* Refaz os preços de Normal e P5 com as vendas reais publicadas pelo pokeidleguide.io, e a lista de META com o tier do PokePocket.
    node ferramentas/atualizar-precos.js [--forcar] [--so-conferir]
-   Sai com 0 = atualizou, 3 = nada novo, 2 = recusou a tabela (motivo na tela), 1 = erro. Só grava js/mercado.js e precos.json. */
+   Sai com 0 = atualizou, 3 = nada novo, 2 = recusou a tabela (motivo na tela), 1 = erro. Só grava js/mercado.js, precos.json e historico.json. */
 const fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process');
 const raiz = path.join(__dirname, '..'), arqM = path.join(raiz, 'js/mercado.js'), arqP = path.join(raiz, 'precos.json'), op = new Set(process.argv.slice(2));
 for (const f of ['dados', 'mercado', 'nucleo']) require('../js/' + f + '.js');
@@ -79,6 +79,7 @@ async function meta() {
 (async () => {
   let a = false, b = false, saida = 0; try { a = await precos(); } catch (e) { console.log((e instanceof Recusa ? 'RECUSADO: ' : 'ERRO nos preços: ') + e.message); saida = e instanceof Recusa ? 2 : 1; }
   try { b = await meta(); } catch (e) { console.log('ERRO no META: ' + e.message); saida ||= 1; }
+  let c = false; if (!saida && !op.has('--so-conferir')) try { const t = execFileSync(process.execPath, [path.join(__dirname, 'historico.js')], { encoding: 'utf8' }).trim(); console.log(t); c = t.startsWith('historico.json:'); } catch (e) { console.log('Histórico não atualizado: ' + (e.stdout || e.message).trim()); } // o sobe e desce é à parte: falhou, os preços seguem
   if (a || b) console.log(execFileSync(process.execPath, [path.join(__dirname, 'precos.js'), ...(b ? ['--meta'] : [])], { encoding: 'utf8' }).trim());
-  process.exitCode = saida || (a || b ? 0 : 3);
+  process.exitCode = saida || (a || b || c ? 0 : 3);
 })();

@@ -1,0 +1,33 @@
+/* Página Mercado: só vale dentro dela. O level vai do claro (baixo) ao escuro (alto), num azul só. */
+#t-mercado{--l0:#cce3fd;--l1:#84b9f3;--l2:#338ced;--l3:#1b64be}
+#t-mercado h1{text-wrap:balance}#t-mercado h1+.nota{margin-top:8px;max-width:none}
+.mc-dois{display:grid;gap:inherit}@media (min-width:1100px){.mc-dois{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}}
+@media (max-width:430px){.abas a{padding:0 6px;font-size:16.5px}}
+#t-mercado .painel>.nota{margin:4px 0 12px}
+.mc-mapa{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed;min-width:430px}
+.mc-mapa th{font-weight:600;color:var(--fraco);text-align:left;padding:4px 8px}.mc-mapa thead th:not(:first-child){color:var(--texto);font:700 19px/1.2 var(--titulo)}
+.mc-mapa td{padding:9px 12px;border-radius:5px;background:#383838}
+.mc-mapa td b{display:block;font-size:20px;line-height:1.2;font-weight:600}.mc-mapa td small{font-size:13px;color:#e4e7ee}
+.mc-ex{margin-top:12px}
+.mc-seg{justify-self:start}.mc-seg button{min-width:96px;min-height:44px;padding:0 16px;border:0;background:transparent;font-weight:600;cursor:pointer}.mc-seg button[aria-pressed=true]{background:var(--texto);color:#12151b}
+.mc-leg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:6px;font-size:14px;color:var(--fraco)}.mc-leg span{display:inline-flex;align-items:center;gap:7px}
+.mc-k{display:inline-block;width:18px;height:3px;border-radius:2px;background:var(--k);flex:none}
+.mc-graf{position:relative}.mc-graf svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
+.mc-graf text{fill:var(--fraco);font:400 13px var(--corpo);font-variant-numeric:tabular-nums}.mc-graf text.fim{fill:var(--texto);font-weight:600}
+.mc-dica{position:absolute;top:0;z-index:3;min-width:190px;padding:9px 12px;border-radius:7px;background:#0b0d11;border:1px solid var(--linha-f);font-size:14px;pointer-events:none}
+.mc-dica p{color:var(--fraco);margin-bottom:3px}.mc-dica div{display:flex;align-items:center;gap:8px}.mc-dica b{min-width:34px;font-variant-numeric:tabular-nums}.mc-dica span{color:var(--fraco)}
+.mc-det{margin-top:10px}.mc-det summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--fraco);font-weight:600}.mc-det summary::before{content:"+";width:18px}.mc-det[open] summary::before{content:"−"}
+.mc-prev{display:grid;gap:2px}#t-mercado #mcPrev+.nota{margin:10px 0 8px}
+.mc-lin{display:grid;grid-template-columns:130px 1fr 210px;gap:14px;align-items:center;min-height:40px}
+.mc-lin small{color:var(--fraco);font-size:14px}.mc-lin b{font-weight:600}
+.mc-trilho{position:relative;height:28px}.mc-trilho i{position:absolute;display:block}
+.mc-zero{left:50%;top:0;bottom:0;width:1px;background:var(--linha-f)}
+.mc-faixa{top:10px;height:8px;border-radius:4px;background:#338ced59}
+.mc-ponto{top:8px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#338ced;box-shadow:0 0 0 2px var(--painel)}
+.mc-esc{color:var(--fraco);font-size:13px;min-height:22px}.mc-esc>div{display:flex;justify-content:space-between}
+.mc-mitos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:12px;margin-top:12px}
+.mc-mitos h3{margin:8px 0 5px;font:700 20px/1.2 var(--titulo);text-wrap:balance}.mc-mitos p{color:#d3d8e2}
+.mc-v{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600}.mc-v::before{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#12151b;font-size:13px;line-height:1}
+.mc-v.nao::before{content:"✕";background:#f18a59}.mc-v.sim::before{content:"✓";background:#58dcc0}.mc-v.meio::before{content:"½";background:#fbb315}
+.mc-fazer{margin:10px 0 0;padding-left:20px;display:grid;gap:8px;max-width:82ch}
+@media (max-width:760px){.mc-seg{justify-self:stretch}.mc-seg button{flex:1;min-width:0}.mc-lin{grid-template-columns:1fr auto;gap:0 10px;padding:6px 0}.mc-trilho,.mc-esc>div{grid-column:1/-1;grid-row:2}.mc-esc>span{display:none}.mc-mapa{min-width:0;border-spacing:2px}.mc-mapa td{padding:7px 8px}.mc-mapa th{padding:4px 2px;font-size:13px}.mc-mapa thead th:not(:first-child){font-size:17px;padding-left:8px}.mc-mapa td small{font-size:12px}}

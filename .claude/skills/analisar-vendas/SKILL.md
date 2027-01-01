@@ -38,6 +38,10 @@ A extensão (3.10 ou mais nova) baixa a tabela sozinha em até 6 horas, ou na ho
 
 Planilha com menos de 500 vendas do tipo com os seis IVs não troca a conta: são poucos dados, e um dia fora do comum viraria regra.
 
+## 3b. Página Mercado
+
+Rode sempre `node ferramentas/historico.js VENDAS.csv`, mesmo quando os preços ficarem iguais: é o que põe os dias novos no sobe e desce, e o Shiny só anda por aqui. Nunca use `--refazer`. Depois siga a seção Publicação do `CLAUDE.md`.
+
 ## 4. Guardar no manual
 
 O manual é o artefato particular "Manual PokeSincero e PokeGarimpo" do dono. Leia a versão atual, atualize os assuntos de preço que já existem em vez de criar outros iguais, e entregue também o `.md`. Registre período, quantidade, tabela por Nota sincera, contas ligadas, o que mudou e o que se confirmou.

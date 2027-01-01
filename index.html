@@ -14,13 +14,14 @@
 <link rel="icon" href="img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/estilo.css">
 <link rel="stylesheet" href="css/ofertas.css">
+<link rel="stylesheet" href="css/mercado.css">
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <header class="topo">
   <a class="marca" href="#duelo" aria-label="PokeSincero, início"><img src="img/logo.svg" alt="" width="34" height="34"><span>Poke<em>Sincero</em></span></a>
   <nav class="abas" aria-label="Seções">
-    <a href="#duelo">Versus</a><a href="#ofertas">Ofertas <span id="boxN" class="cont" hidden></span></a><a href="#melhorar">Atributos</a><a href="#ranking">Ranking</a><a href="#formulas">Fórmulas</a>
+    <a href="#duelo">Versus</a><a href="#ofertas">Ofertas <span id="boxN" class="cont" hidden></span></a><a href="#melhorar">Atributos</a><a href="#ranking">Ranking</a><a href="#mercado">Mercado</a><a href="#formulas">Fórmulas</a>
   </nav>
   <button type="button" class="bt" id="compartilhar">Copiar link</button>
 </header>
@@ -115,6 +116,47 @@
   </div>
 </section>
 
+<!-- MERCADO -->
+<section class="tela" id="t-mercado" aria-labelledby="h-merc" hidden>
+  <div><h1 id="h-merc">Em dezembro, o que mais perdeu valor foi o level</h1><p class="nota" id="mcQuando">Carregando o histórico…</p></div>
+
+  <div class="mc-dois"><section class="painel" aria-labelledby="h-mapa"><h2 id="h-mapa">Quanto o preço mudou</h2><p class="nota" id="mcMapaNota"></p><div class="rola"><table class="mc-mapa" id="mcMapa"></table></div>
+    <p class="mc-ex">Exemplo: um Normal perto do Nv 1.000 saía por uns <b>290M</b> de coins no fim de novembro. No fim de dezembro, por uns <b>90M</b>.</p></section>
+
+  <section class="painel" aria-labelledby="h-fazer"><h2 id="h-fazer">O que eu faria</h2><ul class="mc-fazer">
+    <li><b>Para revender:</b> gire rápido. O preço mexe 20% ou 30% numa semana, e lucro parado vira prejuízo.</li>
+    <li><b>Para guardar:</b> pague por Força, não por level. Level qualquer um sobe com tempo.</li>
+    <li><b>Para vender:</b> peça perto da Venda. Pedindo de 2 a 3 vezes ela, venderam 13% dos P5 e 4% dos Shiny.</li>
+    <li><b>Para usar:</b> não espere o menor preço, porque ninguém sabe quando ele chega. Compre quando couber no que ele rende para você.</li></ul></section></div>
+
+  <div class="seg mc-seg" role="group" aria-label="Tipo de Pokémon" id="mcTipo"><button type="button" data-c="N">Normal</button><button type="button" data-c="P5">P5</button><button type="button" data-c="S">Shiny</button></div>
+
+  <section class="painel" aria-labelledby="h-linha"><h2 id="h-linha"></h2><p class="nota" id="mcLinhaNota"></p><div class="mc-leg" id="mcLeg"></div><div class="mc-graf" id="mcGraf"></div>
+    <details class="mc-det"><summary>Ver em tabela</summary><div class="rola alta" tabindex="0" role="region" aria-label="Preço por dia e level"><table class="tab" id="mcTab"></table></div></details></section>
+
+  <section class="painel" aria-labelledby="h-prev"><h2 id="h-prev">Os próximos 7 dias</h2><p class="nota" id="mcPrevNota"></p><div class="mc-prev" id="mcPrev"></div><p class="nota" id="mcProva"></p><p><b>E depois disso?</b> Aí é opinião, não conta: espero que o level continue barateando, porque sempre há mais gente upando, e que Força alta caia menos, porque é mais difícil de achar. Evento ou mudança no jogo derruba qualquer previsão.</p></section>
+
+  <section aria-labelledby="h-mitos"><h2 id="h-mitos">O que o povo fala e o que as vendas mostram</h2><p class="nota">Números medidos em 01/01/2027, em vendas fechadas, não em anúncios.</p>
+    <div class="mc-mitos">
+      <article class="painel"><b class="mc-v nao">Mentira</b><h3>“O mercado está morrendo”</h3><p>O preço caiu, mas o movimento dobrou. As vendas de P5 em gemas foram de 152 por dia (13 a 16/12) para 296 (28 a 31/12). As de Shiny, de 311 (18 a 21/12) para 592. Falta ver se isso continua depois das festas.</p></article>
+      <article class="painel"><b class="mc-v nao">Mentira</b><h3>“Level alto segura o valor”</h3><p>Foi o que mais perdeu em dezembro. Do Nv 1.000 ao 1.999, o Normal perdeu 70% e o P5, 56%. O motivo mais provável: todo dia tem mais gente com esse level.</p></article>
+      <article class="painel"><b class="mc-v meio">Ninguém sabe ainda</b><h3>“Shiny é o porto seguro”</h3><p>Ele caiu só de 2% a 6%, mas eu só tenho Shiny desde 17/12. A queda grande de Normal e P5 foi antes disso. De lá para cá, P5 e Normal até o Nv 999 até subiram.</p></article>
+      <article class="painel"><b class="mc-v nao">Mentira</b><h3>“Se está anunciado por isso, vale isso”</h3><p>Dos P5 pedindo de 1,5 a 2 vezes a nossa Venda, 16% venderam por aquele preço. Dos Shiny, 6%. Anúncio é desejo; preço é o que alguém pagou.</p></article>
+      <article class="painel"><b class="mc-v nao">Mentira</b><h3>“P5 é sempre caro”</h3><p>28% dos P5 saíram por até 50 gemas, e só 9% passaram de 1.000. Ser P5 não basta: quem paga, paga por Força.</p></article>
+      <article class="painel"><b class="mc-v sim">Verdade</b><h3>“Um pouco mais de Força custa muito mais”</h3><p>No P5, o preço dobra a cada 57 pontos de Força. No Shiny, a cada 99. Por isso os tops custam tanto.</p></article>
+      <article class="painel"><b class="mc-v nao">Mentira</b><h3>“Tem hora certa para vender caro”</h3><p>Das 9h à meia-noite, o preço muda no máximo 4%. O que muda é o movimento: das 18h à meia-noite sai uma em cada três vendas. De madrugada há poucas para comparar.</p></article>
+      <article class="painel"><b class="mc-v meio">Meia verdade</b><h3>“Compra famosa mostra quanto vale”</h3><p>Mostra quanto uma pessoa aceitou pagar. De Shiny P5, só vi 3 vendas em dezembro: 265, 275 e 410 mil gemas, a maior num Piplup Nv 20. Nossa conta dava de 59 a 341 mil pelos mesmos três. Nesse grupo ninguém tem tabela confiável, nem nós.</p></article>
+      <article class="painel"><b class="mc-v nao">Mentira</b><h3>“Vendeu por um absurdo, então está valorizando”</h3><p>5% das vendas de P5 e Shiny parecem ser entre contas da mesma pessoa. As de nome parecido pagam o dobro do normal. É gema mudando de conta, não preço.</p></article>
+    </div></section>
+
+  <section class="painel" aria-labelledby="h-limite"><h2 id="h-limite">Até onde dá para confiar</h2><ul class="mc-fazer">
+    <li><b>Como comparo:</b> cada venda é dividida pelo preço que um igual teria na nossa tabela (Força, IV, qualidade, level e espécie). Sobra só o quanto aquele dia estava caro ou barato. Os 20% mais baratos e os 20% mais caros de cada dia ficam de fora.</li>
+    <li><b>De onde vem:</b> Normal em coins e o começo do P5, do <a href="https://pokeidleguide.io">pokeidleguide.io</a>. P5 em gemas desde 12/12 e Shiny, da tabela de preços do próprio jogo.</li>
+    <li><b>O que falta:</b> é pouco mais de um mês de Normal e P5, e só duas semanas de Shiny. A fonte pública guarda no máximo 3.000 vendas por espécie. Não dá para falar de tendência do ano.</li>
+    <li><b>O que não sei:</b> por que o Normal de level baixo subiu perto de 8 e de 24/12. Foram dias de muito mais vendas, mas a causa eu não tenho como provar.</li>
+    <li>Isto é análise de jogo, não promessa de lucro.</li></ul></section>
+</section>
+
 <!-- FORMULAS -->
 <section class="tela" id="t-formulas" aria-labelledby="h-form" hidden>
   <h1 id="h-form">Como a conta é feita</h1>
@@ -145,6 +187,8 @@
 <script src="js/nucleo.js"></script>
 <script src="js/lista.js"></script>
 <script src="js/ofertas.js"></script>
+<script src="js/historico.js"></script>
+<script src="js/mercado-tela.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

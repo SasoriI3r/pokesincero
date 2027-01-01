@@ -29,11 +29,20 @@ Continua precisando de confirmação: apagar dados ou histórico e mudar configu
 - O mesmo Pokémon anunciado de novo (seis IVs, qualidade, potência e shiny iguais) deixa os anúncios anteriores apagados e fora das comparações: `repetidos`, no `lista.js`.
 - A avaliação de lá tem que dar o mesmo resultado da extensão (`PG.julgar`).
 
+## Página Mercado
+
+- `historico.json` guarda só o resumo de cada dia (vendas, preço em relação à régua, erro e fonte), feito por `ferramentas/historico.js`. Nenhuma venda e nenhum nick.
+- A régua (`ref`) é a tabela de 01/01/2027 e não muda quando os preços mudam: senão os dias antigos deixariam de ser comparáveis.
+- As fontes só mostram 30 dias. Nunca use `--refazer` sem todas as planilhas antigas: os dias sem fonte somem para sempre.
+- Planilha nova do dono? `node ferramentas/historico.js PLANILHA.csv`. O Shiny só anda com ela; Normal e P5 andam na tarefa diária.
+- `js/historico.js` faz as contas e tem testes; `js/mercado-tela.js` desenha; `css/mercado.css` é só dessa página.
+- Os cartões de mitos são texto no `index.html`, com data. Atualize os números e a data juntos, e só afirme o que foi medido.
+
 ## Tarefa diária de preços
 
 Uma sessão agendada roda `node ferramentas/atualizar-precos.js` (precisa de acesso a pokeidleguide.io e iampiscis.github.io):
 
-- **0**: atualizou `js/mercado.js` e/ou `precos.json`. Siga a seção Publicação.
+- **0**: atualizou `js/mercado.js`, `precos.json` e/ou `historico.json`. Siga a seção Publicação.
 - **3**: nada novo. Encerre sem commit.
 - **2**: recusou a tabela. Não publique, não afrouxe as travas e avise o motivo.
 - **1**: erro de rede ou de formato. Tente mais uma vez; se repetir, não publique preços e avise.

@@ -501,7 +501,7 @@
   { const lv = [500, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 8000, 10000]; $('tabLevel').innerHTML = `<thead><tr><th scope="col" class="esq">Level</th><th scope="col">Gemas</th><th scope="col">Coins</th></tr></thead><tbody>${lv.map(n => `<tr><th scope="row">${int(n)}</th><td>${int(PS.precoLevel(n))}</td><td>${coins(PS.precoLevel(n))}</td></tr>`).join('')}</tbody>`; }
 
   /* ---------- navegação ---------- */
-  const TELAS = { duelo: null, ofertas, melhorar, ranking: () => { if (!fl.lv.value) fl.lv.value = 100; ranking(); }, formulas: tabelaIv };
+  const TELAS = { duelo: null, ofertas, melhorar, ranking: () => { if (!fl.lv.value) fl.lv.value = 100; ranking(); }, mercado: () => globalThis.PS_TELA_MERCADO.abrir(), formulas: tabelaIv };
   let tela = 'duelo';
   function navegar(inicio) {
     const h = location.hash.slice(1).split('?')[0];
